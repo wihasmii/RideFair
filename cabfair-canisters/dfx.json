@@ -1,0 +1,30 @@
+{
+  "canisters": {
+    "user_canister": {
+      "main": "src/user_canister/main.mo",
+      "type": "motoko"
+    },
+    "driver_canister": {
+      "main": "src/driver_canister/main.mo",
+      "type": "motoko"
+    },
+    "location_canister": {
+      "main": "src/location_canister/main.mo",
+      "type": "motoko"
+    },
+    "ride_canister": {
+      "main": "src/ride_canister/main.mo",
+      "type": "motoko"
+    },
+    "payment_canister": {
+      "main": "src/payment_canister/main.mo",
+      "type": "motoko"
+    }
+  },
+  "defaults": {
+    "build": {
+      "packtool": ""
+    }
+  },
+  "version": 1
+}
