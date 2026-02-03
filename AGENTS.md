@@ -74,7 +74,7 @@ Does this plan look right?
 - Inter-canister call: user_canister → driver_canister for approval check
 
 **Blocked By:** None
-**Next Up:** Create GitHub repo, set up React Native project with Expo
+**Next Up:** Set up React Native project with Expo, integrate NFID authentication
 
 ---
 
@@ -84,7 +84,7 @@ Does this plan look right?
 - [ ] Complete Dacade ICP course
 - [x] Set up development environment (dfx, Node.js, Xcode, Expo)
 - [x] Deploy "Hello World" canister to local ICP
-- [ ] Create GitHub repo with branching strategy
+- [x] Create GitHub repo with branching strategy
 - [x] Build user_canister (Motoko) — create/get user
 - [x] Build driver_canister (Motoko) — profile, approval status
 - [ ] Create React Native project with Expo
