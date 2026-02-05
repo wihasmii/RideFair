@@ -1,9 +1,11 @@
 /**
  * Authentication Store
  *
- * Manages user authentication state.
+ * Manages user authentication state and canister profile sync.
  * - Web: Uses dev mode with local identity
  * - Native: Uses NFID browser flow
+ *
+ * After authentication, fetches/creates user profile from user_canister.
  */
 
 import create from 'zustand';
@@ -17,6 +19,10 @@ import {
   clearAuth,
   isDevMode,
 } from '../services/auth';
+import {
+  fetchUser as icpFetchUser,
+  createUser as icpCreateUser,
+} from '../services/icp';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -24,6 +30,9 @@ interface AuthState {
   user: User | null;
   principal: string | null;
   delegationExpiry: number | null;
+
+  /** True if user is authenticated but hasn't completed profile setup */
+  needsOnboarding: boolean;
 
   /** Initialize auth state from stored session */
   initialize: () => Promise<void>;
@@ -36,6 +45,12 @@ interface AuthState {
 
   /** Update user profile data */
   setUser: (user: User | null) => void;
+
+  /** Complete onboarding by creating user profile on canister */
+  completeOnboarding: (name: string, email: string, phone: string) => Promise<boolean>;
+
+  /** Refresh user data from canister */
+  refreshUser: () => Promise<void>;
 }
 
 const storage = {
@@ -52,15 +67,17 @@ const storage = {
 
 export const useAuthStore = create(
   persist<AuthState>(
-    (set) => ({
+    (set, get) => ({
       isAuthenticated: false,
-      isLoading: false,
+      isLoading: true, // Start as loading until initialize() completes
       user: null,
       principal: null,
       delegationExpiry: null,
+      needsOnboarding: false,
 
       initialize: async () => {
-        set({ isLoading: true });
+        // Reset to loading state - don't trust persisted isAuthenticated
+        set({ isLoading: true, isAuthenticated: false, needsOnboarding: false });
 
         try {
           // Check for existing valid session (works for both dev and native mode)
@@ -75,12 +92,38 @@ export const useAuthStore = create(
                 console.log('[Auth Store] Restored dev session:', session.principal);
               }
 
+              // Session valid - now fetch user profile from canister
               set({
                 isAuthenticated: true,
                 principal: session.principal,
                 delegationExpiry: session.delegationExpiry,
-                isLoading: false,
               });
+
+              // Try to fetch user from canister
+              try {
+                const canisterUser = await icpFetchUser();
+
+                if (canisterUser) {
+                  console.log('[Auth Store] User profile loaded from canister');
+                  set({
+                    user: canisterUser,
+                    needsOnboarding: false,
+                    isLoading: false,
+                  });
+                } else {
+                  // User authenticated but no profile yet
+                  console.log('[Auth Store] No user profile - needs onboarding');
+                  set({
+                    user: null,
+                    needsOnboarding: true,
+                    isLoading: false,
+                  });
+                }
+              } catch (error) {
+                // Canister call failed - might be offline, continue with stored data
+                console.warn('[Auth Store] Failed to fetch user from canister:', error);
+                set({ isLoading: false });
+              }
               return;
             }
           }
@@ -91,6 +134,7 @@ export const useAuthStore = create(
             principal: null,
             delegationExpiry: null,
             user: null,
+            needsOnboarding: false,
             isLoading: false,
           });
         } catch (error) {
@@ -106,25 +150,49 @@ export const useAuthStore = create(
           const result = await authLogin();
 
           if (result) {
-            // Create a basic user object from the principal
-            // Full user profile will be fetched from user_canister later
-            const user: User = {
-              id: result.principal,
-              name: '', // Will be set after fetching from canister
-              email: '',
-              phone: '',
-              role: 'passenger',
-              isDriverMode: false,
-              createdAt: Date.now(),
-            };
+            // Store principal but don't set isAuthenticated yet
+            // Wait until we know if user needs onboarding
+            const principal = result.principal;
+            const delegationExpiry = result.delegationExpiry;
 
-            set({
-              isAuthenticated: true,
-              user,
-              principal: result.principal,
-              delegationExpiry: result.delegationExpiry,
-              isLoading: false,
-            });
+            // Fetch user profile from canister
+            try {
+              const canisterUser = await icpFetchUser();
+
+              if (canisterUser) {
+                // Existing user - fully authenticated
+                console.log('[Auth Store] Existing user found on canister');
+                set({
+                  isAuthenticated: true,
+                  user: canisterUser,
+                  principal,
+                  delegationExpiry,
+                  needsOnboarding: false,
+                  isLoading: false,
+                });
+              } else {
+                // New user - authenticated but needs onboarding
+                console.log('[Auth Store] New user - needs onboarding');
+                set({
+                  isAuthenticated: true,
+                  user: null,
+                  principal,
+                  delegationExpiry,
+                  needsOnboarding: true,
+                  isLoading: false,
+                });
+              }
+            } catch (error) {
+              console.error('[Auth Store] Failed to fetch user:', error);
+              // Assume new user if canister unreachable
+              set({
+                isAuthenticated: true,
+                principal,
+                delegationExpiry,
+                needsOnboarding: true,
+                isLoading: false,
+              });
+            }
 
             return true;
           }
@@ -145,16 +213,54 @@ export const useAuthStore = create(
           user: null,
           principal: null,
           delegationExpiry: null,
+          needsOnboarding: false,
         });
       },
 
-      setUser: (user) => set({ user, isAuthenticated: user !== null }),
+      setUser: (user) => set({ user }),
+
+      completeOnboarding: async (name: string, email: string, phone: string) => {
+        set({ isLoading: true });
+
+        try {
+          // Create user on canister (default to passenger role)
+          const newUser = await icpCreateUser('passenger', name, phone, email);
+
+          console.log('[Auth Store] User profile created on canister');
+          set({
+            user: newUser,
+            needsOnboarding: false,
+            isLoading: false,
+          });
+
+          return true;
+        } catch (error) {
+          console.error('[Auth Store] Onboarding failed:', error);
+          set({ isLoading: false });
+          return false;
+        }
+      },
+
+      refreshUser: async () => {
+        const { isAuthenticated } = get();
+        if (!isAuthenticated) return;
+
+        try {
+          const canisterUser = await icpFetchUser();
+          if (canisterUser) {
+            set({ user: canisterUser });
+          }
+        } catch (error) {
+          console.error('[Auth Store] Failed to refresh user:', error);
+        }
+      },
     }),
     {
       name: 'cabfair-auth',
       getStorage: () => storage,
+      // Don't persist needsOnboarding - it should be recalculated on each session
+      // by checking if the user exists on the canister
       partialize: (state) => ({
-        isAuthenticated: state.isAuthenticated,
         user: state.user,
         principal: state.principal,
         delegationExpiry: state.delegationExpiry,

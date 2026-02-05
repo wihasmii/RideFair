@@ -63,7 +63,7 @@ Does this plan look right?
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-04
+**Last Updated:** 2026-02-05
 **Working On:** Phase 1 - Foundation
 **Recently Completed:**
 - Set up DFX (v0.30.2)
@@ -88,9 +88,16 @@ Does this plan look right?
   - Simplified LoginScreen to single "Sign in with Email" button (no crypto jargon per CLAUDE.md)
   - Removed SignupScreen (NFID handles account creation)
   - App.tsx initializes auth on startup, shows loading state while checking existing session
+- **Auth connected to user_canister:**
+  - Created ICP service layer (`src/services/icp.ts`) with HttpAgent, Actor creation, typed methods for fetchUser, createUser, updateUser, toggleDriverMode
+  - IDL definitions matching Motoko types (UserRole variant, User record, Result type)
+  - Updated useAuthStore: after login, fetches user from canister; if not found, sets `needsOnboarding: true`
+  - Created OnboardingScreen (`src/screens/shared/OnboardingScreen.tsx`) to collect name, email, phone
+  - App.tsx shows OnboardingScreen for authenticated users without a profile
+  - **Note:** Update `CANISTER_IDS.user_canister` in `src/services/icp.ts` after deploying canisters locally
 
 **Blocked By:** None
-**Next Up:** Connect auth to user_canister (create/fetch user profile after login); Set up pre-commit hooks
+**Next Up:** Test end-to-end flow (login → onboarding → home); Set up pre-commit hooks
 
 ---
 
