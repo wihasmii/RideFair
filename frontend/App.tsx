@@ -6,6 +6,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'rea
 
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthStack } from './src/navigation/AuthStack';
+import { OnboardingScreen } from './src/screens/shared/OnboardingScreen';
 import { useAppModeStore } from './src/store/useAppModeStore';
 import { useAuthStore } from './src/store/useAuthStore';
 import { RIDER_BLUE, DRIVER_GREEN, BACKGROUND_LIGHT } from './src/theme/colors';
@@ -13,6 +14,7 @@ import { RIDER_BLUE, DRIVER_GREEN, BACKGROUND_LIGHT } from './src/theme/colors';
 export default function App(): React.JSX.Element {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const needsOnboarding = useAuthStore((s) => s.needsOnboarding);
   const initialize = useAuthStore((s) => s.initialize);
   const logout = useAuthStore((s) => s.logout);
   const mode = useAppModeStore((state) => state.mode);
@@ -38,12 +40,23 @@ export default function App(): React.JSX.Element {
     );
   }
 
+  // Not authenticated - show login
   if (!isAuthenticated) {
     return (
       <SafeAreaProvider>
         <NavigationContainer>
           <AuthStack />
         </NavigationContainer>
+        <StatusBar style="auto" />
+      </SafeAreaProvider>
+    );
+  }
+
+  // Authenticated but needs to complete profile setup
+  if (needsOnboarding) {
+    return (
+      <SafeAreaProvider>
+        <OnboardingScreen />
         <StatusBar style="auto" />
       </SafeAreaProvider>
     );
