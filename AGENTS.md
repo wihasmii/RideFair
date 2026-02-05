@@ -63,7 +63,7 @@ Does this plan look right?
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-04
+**Last Updated:** 2026-02-05
 **Working On:** Phase 1 - Foundation
 **Recently Completed:**
 - Set up DFX (v0.30.2)
@@ -79,9 +79,25 @@ Does this plan look right?
 - Added theme colors (`src/theme/colors.ts`): RIDER_BLUE, DRIVER_GREEN
 - Wired App.tsx: SafeAreaProvider, mode banner, CabFair title, mode toggle button (persists across reloads)
 - Web dev working: react-dom, react-native-web, @expo/metro-runtime, react-native-safe-area-context; Zustand 3.x for web compatibility; Babel plugin to replace `import.meta.env` in deps; babel-preset-expo installed
+- Added React Navigation: @react-navigation/native, native-stack, react-native-screens, react-native-gesture-handler; AppNavigator switches RiderStack/DriverStack by mode; RiderHomeScreen ("Where to?") and DriverHomeScreen ("Go Online") placeholders; gesture-handler in index.ts
+- **NFID Authentication integrated:**
+  - Installed @dfinity/identity, @dfinity/agent, @dfinity/principal, expo-web-browser, expo-linking, expo-secure-store
+  - Configured deep linking (cabfair:// scheme) in app.json
+  - Created auth service (`src/services/auth.ts`) with browser-based NFID flow: generates Ed25519 session key stored in SecureStore, opens NFID in system browser, receives DelegationChain via deep link, creates DelegationIdentity for authenticated canister calls
+  - Updated useAuthStore with async login/logout, session initialization, principal storage
+  - Simplified LoginScreen to single "Sign in with Email" button (no crypto jargon per CLAUDE.md)
+  - Removed SignupScreen (NFID handles account creation)
+  - App.tsx initializes auth on startup, shows loading state while checking existing session
+- **Auth connected to user_canister:**
+  - Created ICP service layer (`src/services/icp.ts`) with HttpAgent, Actor creation, typed methods for fetchUser, createUser, updateUser, toggleDriverMode
+  - IDL definitions matching Motoko types (UserRole variant, User record, Result type)
+  - Updated useAuthStore: after login, fetches user from canister; if not found, sets `needsOnboarding: true`
+  - Created OnboardingScreen (`src/screens/shared/OnboardingScreen.tsx`) to collect name, email, phone
+  - App.tsx shows OnboardingScreen for authenticated users without a profile
+  - **Note:** Update `CANISTER_IDS.user_canister` in `src/services/icp.ts` after deploying canisters locally
 
 **Blocked By:** None
-**Next Up:** Add React Navigation, integrate NFID authentication
+**Next Up:** Test end-to-end flow (login → onboarding → home); Set up pre-commit hooks
 
 ---
 
