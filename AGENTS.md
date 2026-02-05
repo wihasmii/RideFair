@@ -63,7 +63,7 @@ Does this plan look right?
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-03
+**Last Updated:** 2026-02-04
 **Working On:** Phase 1 - Foundation
 **Recently Completed:**
 - Set up DFX (v0.30.2)
@@ -72,9 +72,25 @@ Does this plan look right?
 - Built and deployed `driver_canister` with createDriverProfile, setOnlineStatus, updateBackgroundCheck
 - Shared types in `types.mo` (UserRole, Vehicle, BackgroundCheckStatus, DriverProfile)
 - Inter-canister call: user_canister → driver_canister for approval check
+- Created React Native app with Expo (blank TypeScript) in `frontend/`
+- Set up frontend folder structure: `src/screens/{rider,driver,shared}`, `src/components/common`, `src/store`, `src/services`, `src/types`, `src/theme`
+- Added shared types (`src/types/index.ts`): AppMode, User, Ride, Location, FareBreakdown, etc.
+- Implemented Zustand app-mode store (`src/store/useAppModeStore.ts`) with persist (AsyncStorage), Rider/Driver toggle
+- Added theme colors (`src/theme/colors.ts`): RIDER_BLUE, DRIVER_GREEN
+- Wired App.tsx: SafeAreaProvider, mode banner, CabFair title, mode toggle button (persists across reloads)
+- Web dev working: react-dom, react-native-web, @expo/metro-runtime, react-native-safe-area-context; Zustand 3.x for web compatibility; Babel plugin to replace `import.meta.env` in deps; babel-preset-expo installed
+- Added React Navigation: @react-navigation/native, native-stack, react-native-screens, react-native-gesture-handler; AppNavigator switches RiderStack/DriverStack by mode; RiderHomeScreen ("Where to?") and DriverHomeScreen ("Go Online") placeholders; gesture-handler in index.ts
+- **NFID Authentication integrated:**
+  - Installed @dfinity/identity, @dfinity/agent, @dfinity/principal, expo-web-browser, expo-linking, expo-secure-store
+  - Configured deep linking (cabfair:// scheme) in app.json
+  - Created auth service (`src/services/auth.ts`) with browser-based NFID flow: generates Ed25519 session key stored in SecureStore, opens NFID in system browser, receives DelegationChain via deep link, creates DelegationIdentity for authenticated canister calls
+  - Updated useAuthStore with async login/logout, session initialization, principal storage
+  - Simplified LoginScreen to single "Sign in with Email" button (no crypto jargon per CLAUDE.md)
+  - Removed SignupScreen (NFID handles account creation)
+  - App.tsx initializes auth on startup, shows loading state while checking existing session
 
 **Blocked By:** None
-**Next Up:** Set up React Native project with Expo, integrate NFID authentication
+**Next Up:** Connect auth to user_canister (create/fetch user profile after login); Set up pre-commit hooks
 
 ---
 
@@ -87,10 +103,11 @@ Does this plan look right?
 - [x] Create GitHub repo with branching strategy
 - [x] Build user_canister (Motoko) — create/get user
 - [x] Build driver_canister (Motoko) — profile, approval status
-- [ ] Create React Native project with Expo
-- [ ] Integrate NFID authentication
-- [ ] Build login/signup screens
-- [ ] Implement Zustand stores (user, driver)
+- [x] Create React Native project with Expo (frontend/ subfolder, blank TypeScript)
+- [x] Add React Navigation
+- [x] Integrate NFID authentication
+- [x] Build login/signup screens
+- [x] Implement Zustand stores (app mode store; user/driver stores when needed)
 - [ ] Set up pre-commit hooks (lint, format, type-check)
 
 ### Phase 2: Core Features (Weeks 5-12) — Apr-May 2026
@@ -187,11 +204,14 @@ Does this plan look right?
 
 ### Development
 ```bash
-# React Native
+# React Native (run from frontend/)
+cd frontend
 npm run start          # Start Expo dev server
+npm run web            # Start and open in browser (web-first testing)
 npm run ios            # Run on iOS simulator
-npm run lint           # ESLint check
-npm run typecheck      # TypeScript check
+npm run web:export     # Export static web build and serve on :5000
+npm run lint           # ESLint check (when configured)
+npm run typecheck      # TypeScript check (when configured)
 
 # ICP Canisters
 dfx start --background # Start local ICP replica
