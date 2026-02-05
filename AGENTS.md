@@ -95,9 +95,9 @@ Does this plan look right?
 - [x] Build user_canister (Motoko) — create/get user
 - [x] Build driver_canister (Motoko) — profile, approval status
 - [x] Create React Native project with Expo (frontend/ subfolder, blank TypeScript)
-- [ ] Add React Navigation
-- [ ] Integrate NFID authentication
-- [ ] Build login/signup screens
+- [x] Add React Navigation
+- [x] Integrate NFID authentication
+- [x] Build login/signup screens
 - [x] Implement Zustand stores (app mode store; user/driver stores when needed)
 - [ ] Set up pre-commit hooks (lint, format, type-check)
 
