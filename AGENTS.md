@@ -5,7 +5,7 @@
 **App:** CabFair  
 **Goal:** Decentralized rideshare platform reducing driver take rates from 40-65% to 10-20%, with radical transparency through on-chain receipts  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe  
-**Current Phase:** Phase 1 — Foundation (Mar-Jul 2026)  
+**Current Phase:** Phase 2 — Core Features (Apr-May 2026)
 **Timeline:** 5 months  
 **Budget:** $1,200-1,800
 
@@ -63,8 +63,8 @@ Does this plan look right?
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-05
-**Working On:** Phase 1 - Foundation
+**Last Updated:** 2026-02-09
+**Working On:** Phase 2 - Core Features
 **Recently Completed:**
 - Set up DFX (v0.30.2)
 - Created canister project structure (`cabfair-canisters/`)
@@ -95,9 +95,36 @@ Does this plan look right?
   - Created OnboardingScreen (`src/screens/shared/OnboardingScreen.tsx`) to collect name, email, phone
   - App.tsx shows OnboardingScreen for authenticated users without a profile
   - **Note:** Update `CANISTER_IDS.user_canister` in `src/services/icp.ts` after deploying canisters locally
+- Pre-commit hooks: ESLint v9 (flat config), Prettier, Husky, lint-staged; scripts: lint, lint:fix, format, typecheck; pre-commit runs typecheck + lint-staged (ESLint auto-fix + Prettier on staged files); git hooks configured at `.husky/pre-commit`
+- **End-to-end flow tested:** Fixed loading guard race condition in App.tsx (isLoading alone, not isLoading && !isAuthenticated); batched state updates in initialize() to prevent home screen flash; verified dfx replica + canister connectivity
+- **GPS aggregator built** (`gps-aggregator/`):
+  - Node.js + Express + WebSocket server on port 3001
+  - PostgreSQL storage with geohash spatial indexing (ngeohash, precision 6)
+  - WebSocket protocol: drivers send location pings every ~10s, auto-offline on disconnect
+  - REST endpoint `GET /drivers/nearby?lat=&lon=` for finding available drivers
+  - 30s stale TTL with periodic cleanup
+  - Ready for Railway.app deployment
+- **location_canister built** (`cabfair-canisters/src/location_canister/`):
+  - Stores driver location snapshots synced from GPS aggregator (on-chain transparency)
+  - Accepts pre-computed geohash from aggregator (no redundant on-chain geohash logic)
+  - `findNearestDriver(request, candidateDriverIds)` — aggregator passes pre-filtered candidate list, canister verifies availability/staleness and sorts by haversine distance
+  - `updateDriverLocation`, `removeDriver`, `getDriverLocation`, `getAvailableDriverCount`, `status`
+  - Added shared types to `types.mo`: Geohash, DriverLocation, RideRequest
+  - 60s stale threshold (accounts for aggregator→canister sync latency)
+  - All canisters (user, driver, location) compile cleanly
+- **ride_canister built** (`cabfair-canisters/src/ride_canister/`):
+  - Full ride state machine: `#requested` → `#matched` → `#driverEnRoute` → `#inProgress` → `#completed` (+ `#cancelled`, `#noDriversAvailable`)
+  - Fare calculation from Mapbox road distance/duration (not straight-line): base $3 + $2.50/mi + $0.30/min, with 8% tax, $1 insurance, 10% platform fee
+  - `requestRide` (passenger), `matchDriver`/`setNoDriversAvailable` (orchestrator), `acceptRide`/`startRide`/`completeRide` (assigned driver), `cancelRide` (either party)
+  - `getRide`, `getMyRides` query methods
+  - Record updates use Motoko `with` syntax for cleaner state transitions
+  - Caller validation: driver-only methods verify `msg.caller == ride.driverId`
+  - Added shared types to `types.mo`: RideState, Ride
+  - TODO: Restrict `getRide` to ride participants only; add `UserId → [rideId]` secondary index for `getMyRides` efficiency
+  - All canisters (user, driver, location, ride) compile cleanly
 
 **Blocked By:** None
-**Next Up:** Test end-to-end flow (login → onboarding → home); Set up pre-commit hooks
+**Next Up:** Phase 2 — Implement passenger home screen ("Where to?") and driver home screen (Go Online toggle)
 
 ---
 
@@ -115,13 +142,13 @@ Does this plan look right?
 - [x] Integrate NFID authentication
 - [x] Build login/signup screens
 - [x] Implement Zustand stores (app mode store; user/driver stores when needed)
-- [ ] Set up pre-commit hooks (lint, format, type-check)
+- [x] Set up pre-commit hooks (lint, format, type-check)
 
 ### Phase 2: Core Features (Weeks 5-12) — Apr-May 2026
 - [ ] Set up PostgreSQL on Railway.app
-- [ ] Build GPS aggregator (Node.js + WebSocket)
-- [ ] Build location_canister (geohash index, matching)
-- [ ] Build ride_canister (state machine, fare calculation)
+- [x] Build GPS aggregator (Node.js + WebSocket)
+- [x] Build location_canister (matching via aggregator candidates, on-chain transparency)
+- [x] Build ride_canister (state machine, fare calculation)
 - [ ] Implement passenger home screen ("Where to?")
 - [ ] Implement driver home screen (Go Online toggle)
 - [ ] Integrate Mapbox Navigation SDK
