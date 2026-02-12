@@ -19,10 +19,7 @@ import {
   clearAuth,
   isDevMode,
 } from '../services/auth';
-import {
-  fetchUser as icpFetchUser,
-  createUser as icpCreateUser,
-} from '../services/icp';
+import { fetchUser as icpFetchUser, createUser as icpCreateUser } from '../services/icp';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -44,10 +41,10 @@ interface AuthState {
   logout: () => Promise<void>;
 
   /** Update user profile data */
-  setUser: (user: User | null) => void;
+  setUser: (_u: User | null) => void;
 
   /** Complete onboarding by creating user profile on canister */
-  completeOnboarding: (name: string, email: string, phone: string) => Promise<boolean>;
+  completeOnboarding: (_name: string, _email: string, _phone: string) => Promise<boolean>;
 
   /** Refresh user data from canister */
   refreshUser: () => Promise<void>;
@@ -92,21 +89,19 @@ export const useAuthStore = create(
                 console.log('[Auth Store] Restored dev session:', session.principal);
               }
 
-              // Session valid - now fetch user profile from canister
-              set({
-                isAuthenticated: true,
-                principal: session.principal,
-                delegationExpiry: session.delegationExpiry,
-              });
-
-              // Try to fetch user from canister
+              // Try to fetch user from canister before exposing authenticated state.
+              // Batching isAuthenticated + isLoading in one set() prevents the UI
+              // from briefly flashing the home screen before the fetch completes.
               try {
                 const canisterUser = await icpFetchUser();
 
                 if (canisterUser) {
                   console.log('[Auth Store] User profile loaded from canister');
                   set({
+                    isAuthenticated: true,
                     user: canisterUser,
+                    principal: session.principal,
+                    delegationExpiry: session.delegationExpiry,
                     needsOnboarding: false,
                     isLoading: false,
                   });
@@ -114,15 +109,25 @@ export const useAuthStore = create(
                   // User authenticated but no profile yet
                   console.log('[Auth Store] No user profile - needs onboarding');
                   set({
+                    isAuthenticated: true,
                     user: null,
+                    principal: session.principal,
+                    delegationExpiry: session.delegationExpiry,
                     needsOnboarding: true,
                     isLoading: false,
                   });
                 }
               } catch (error) {
-                // Canister call failed - might be offline, continue with stored data
+                // Canister call failed - still authenticate but use persisted data
                 console.warn('[Auth Store] Failed to fetch user from canister:', error);
-                set({ isLoading: false });
+                const { user } = get();
+                set({
+                  isAuthenticated: true,
+                  principal: session.principal,
+                  delegationExpiry: session.delegationExpiry,
+                  needsOnboarding: !user,
+                  isLoading: false,
+                });
               }
               return;
             }
@@ -217,7 +222,7 @@ export const useAuthStore = create(
         });
       },
 
-      setUser: (user) => set({ user }),
+      setUser: user => set({ user }),
 
       completeOnboarding: async (name: string, email: string, phone: string) => {
         set({ isLoading: true });
@@ -260,7 +265,7 @@ export const useAuthStore = create(
       getStorage: () => storage,
       // Don't persist needsOnboarding - it should be recalculated on each session
       // by checking if the user exists on the canister
-      partialize: (state) => ({
+      partialize: state => ({
         user: state.user,
         principal: state.principal,
         delegationExpiry: state.delegationExpiry,
