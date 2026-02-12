@@ -37,6 +37,59 @@ module {
     photoUrls: [Text];
   };
 
+  // Geohash string for spatial indexing (~1.1km cells)
+  public type Geohash = Text;
+
+  // Snapshot of a driver's location (synced from GPS aggregator)
+  public type DriverLocation = {
+    driverId: UserId;
+    location: Location;
+    geohash: Geohash;
+    timestamp: Int; // Time.Time is Int (nanoseconds)
+    isAvailable: Bool;
+  };
+
+  // Ride request used by location_canister to find nearest driver
+  public type RideRequest = {
+    requestId: Text;
+    passengerId: UserId;
+    pickup: Location;
+    dropoff: Location;
+    estimatedFare: Float;
+    timestamp: Int;
+  };
+
+  // Ride lifecycle states
+  public type RideState = {
+    #requested;
+    #noDriversAvailable;
+    #matched;
+    #driverEnRoute;
+    #inProgress;
+    #completed;
+    #cancelled;
+  };
+
+  // Full ride record (shared so payment_canister can reference it)
+  public type Ride = {
+    id: Text;
+    passengerId: UserId;
+    driverId: ?UserId;
+    pickup: Location;
+    dropoff: Location;
+    state: RideState;
+    estimatedFare: FareBreakdown;
+    actualFare: ?FareBreakdown;
+    requestedAt: Int;
+    matchedAt: ?Int;
+    startedAt: ?Int;
+    completedAt: ?Int;
+    cancelledAt: ?Int;
+    cancellationReason: ?Text;
+    distance: ?Float;   // actual distance in km
+    duration: ?Int;      // actual duration in seconds
+  };
+
   // Background check status
   public type BackgroundCheckStatus = {
     #pending;
