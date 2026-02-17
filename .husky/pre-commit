@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+
+# Run TypeScript check and lint-staged from frontend directory
+cd frontend || exit 1
+
+# Type check (full project)
+npm run typecheck || exit 1
+
+# Lint and format staged files
+npx lint-staged || exit 1

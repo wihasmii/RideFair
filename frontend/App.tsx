@@ -12,13 +12,13 @@ import { useAuthStore } from './src/store/useAuthStore';
 import { RIDER_BLUE, DRIVER_GREEN, BACKGROUND_LIGHT } from './src/theme/colors';
 
 export default function App(): React.JSX.Element {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const isLoading = useAuthStore((s) => s.isLoading);
-  const needsOnboarding = useAuthStore((s) => s.needsOnboarding);
-  const initialize = useAuthStore((s) => s.initialize);
-  const logout = useAuthStore((s) => s.logout);
-  const mode = useAppModeStore((state) => state.mode);
-  const toggleMode = useAppModeStore((state) => state.toggleMode);
+  const isAuthenticated = useAuthStore(s => s.isAuthenticated);
+  const isLoading = useAuthStore(s => s.isLoading);
+  const needsOnboarding = useAuthStore(s => s.needsOnboarding);
+  const initialize = useAuthStore(s => s.initialize);
+  const logout = useAuthStore(s => s.logout);
+  const mode = useAppModeStore(state => state.mode);
+  const toggleMode = useAppModeStore(state => state.toggleMode);
 
   // Initialize auth on app start - checks for existing valid session
   useEffect(() => {
@@ -27,8 +27,10 @@ export default function App(): React.JSX.Element {
 
   const isRider = mode === 'rider';
 
-  // Show loading state while checking for existing session
-  if (isLoading && !isAuthenticated) {
+  // Show loading state while checking for existing session.
+  // Guard on isLoading alone — initialize() sets isAuthenticated before it
+  // finishes the canister fetch, so checking both would flash the home screen.
+  if (isLoading) {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>
@@ -69,12 +71,7 @@ export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.container, { backgroundColor: BACKGROUND_LIGHT }]}>
-        <View
-          style={[
-            styles.modeBanner,
-            { backgroundColor: isRider ? RIDER_BLUE : DRIVER_GREEN },
-          ]}
-        >
+        <View style={[styles.modeBanner, { backgroundColor: isRider ? RIDER_BLUE : DRIVER_GREEN }]}>
           <Text style={styles.modeText}>{isRider ? 'Rider mode' : 'Driver mode'}</Text>
         </View>
 

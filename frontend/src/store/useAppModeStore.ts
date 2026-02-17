@@ -6,7 +6,7 @@ import type { AppMode } from '../types';
 
 interface AppModeState {
   mode: AppMode;
-  setMode: (mode: AppMode) => void;
+  setMode: (_m: AppMode) => void;
   toggleMode: () => void;
 }
 
@@ -40,4 +40,3 @@ export const useAppModeStore = create(
     }
   )
 );
-

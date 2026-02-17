@@ -145,16 +145,7 @@ persistent actor UserCanister {
       case (?user) {
         // Disabling driver mode is always allowed
         if (not enableDriverMode) {
-          let updatedUser: User = {
-            id = user.id;
-            role = user.role;
-            name = user.name;
-            phone = user.phone;
-            email = user.email;
-            photoUrl = user.photoUrl;
-            createdAt = user.createdAt;
-            isDriverMode = false;
-          };
+          let updatedUser: User = { user with isDriverMode = false };
           users.put(caller, updatedUser);
           return #ok(updatedUser);
         };
@@ -177,16 +168,7 @@ persistent actor UserCanister {
                   return #err("Driver mode unavailable: background check pending or not approved.");
                 };
 
-                let updatedUser: User = {
-                  id = user.id;
-                  role = user.role;
-                  name = user.name;
-                  phone = user.phone;
-                  email = user.email;
-                  photoUrl = user.photoUrl;
-                  createdAt = user.createdAt;
-                  isDriverMode = true;
-                };
+                let updatedUser: User = { user with isDriverMode = true };
                 users.put(caller, updatedUser);
                 return #ok(updatedUser);
               };
@@ -216,14 +198,11 @@ persistent actor UserCanister {
     switch (users.get(caller)) {
       case (?user) {
         let updatedUser: User = {
-          id = user.id;
-          role = user.role;
+          user with
           name = switch (name) { case (?n) n; case null user.name };
           phone = switch (phone) { case (?p) p; case null user.phone };
           email = switch (email) { case (?e) e; case null user.email };
           photoUrl = switch (photoUrl) { case (?p) ?p; case null user.photoUrl };
-          createdAt = user.createdAt;
-          isDriverMode = user.isDriverMode;
         };
         users.put(caller, updatedUser);
         #ok(updatedUser)
