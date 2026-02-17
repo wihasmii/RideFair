@@ -152,18 +152,7 @@ persistent actor DriverCanister {
       case (?profile) {
         // Going offline is always allowed
         if (not isOnline) {
-          let updatedProfile: DriverProfile = {
-            userId = profile.userId;
-            vehicle = profile.vehicle;
-            backgroundCheckStatus = profile.backgroundCheckStatus;
-            backgroundCheckDate = profile.backgroundCheckDate;
-            isApproved = profile.isApproved;
-            isOnline = false;
-            totalRides = profile.totalRides;
-            rating = profile.rating;
-            acceptanceRate = profile.acceptanceRate;
-            createdAt = profile.createdAt;
-          };
+          let updatedProfile: DriverProfile = { profile with isOnline = false };
           drivers.put(caller, updatedProfile);
           return #ok(updatedProfile);
         };
@@ -173,18 +162,7 @@ persistent actor DriverCanister {
           return #err("Cannot go online: background check not approved");
         };
 
-        let updatedProfile: DriverProfile = {
-          userId = profile.userId;
-          vehicle = profile.vehicle;
-          backgroundCheckStatus = profile.backgroundCheckStatus;
-          backgroundCheckDate = profile.backgroundCheckDate;
-          isApproved = profile.isApproved;
-          isOnline = true;
-          totalRides = profile.totalRides;
-          rating = profile.rating;
-          acceptanceRate = profile.acceptanceRate;
-          createdAt = profile.createdAt;
-        };
+        let updatedProfile: DriverProfile = { profile with isOnline = true };
         drivers.put(caller, updatedProfile);
         #ok(updatedProfile)
       };
@@ -211,16 +189,11 @@ persistent actor DriverCanister {
         };
 
         let updatedProfile: DriverProfile = {
-          userId = profile.userId;
-          vehicle = profile.vehicle;
+          profile with
           backgroundCheckStatus = status;
           backgroundCheckDate = ?Time.now();
           isApproved = isApproved;
           isOnline = if (not isApproved) { false } else { profile.isOnline };
-          totalRides = profile.totalRides;
-          rating = profile.rating;
-          acceptanceRate = profile.acceptanceRate;
-          createdAt = profile.createdAt;
         };
         drivers.put(driverId, updatedProfile);
         #ok(updatedProfile)
@@ -251,18 +224,7 @@ persistent actor DriverCanister {
           return #err("Vehicle must be 2010 or newer");
         };
 
-        let updatedProfile: DriverProfile = {
-          userId = profile.userId;
-          vehicle = vehicle;
-          backgroundCheckStatus = profile.backgroundCheckStatus;
-          backgroundCheckDate = profile.backgroundCheckDate;
-          isApproved = profile.isApproved;
-          isOnline = profile.isOnline;
-          totalRides = profile.totalRides;
-          rating = profile.rating;
-          acceptanceRate = profile.acceptanceRate;
-          createdAt = profile.createdAt;
-        };
+        let updatedProfile: DriverProfile = { profile with vehicle = vehicle };
         drivers.put(caller, updatedProfile);
         #ok(updatedProfile)
       };
@@ -291,16 +253,9 @@ persistent actor DriverCanister {
         };
 
         let updatedProfile: DriverProfile = {
-          userId = profile.userId;
-          vehicle = profile.vehicle;
-          backgroundCheckStatus = profile.backgroundCheckStatus;
-          backgroundCheckDate = profile.backgroundCheckDate;
-          isApproved = profile.isApproved;
-          isOnline = profile.isOnline;
+          profile with
           totalRides = newTotalRides;
           rating = newAvgRating;
-          acceptanceRate = profile.acceptanceRate;
-          createdAt = profile.createdAt;
         };
         drivers.put(driverId, updatedProfile);
         #ok(())

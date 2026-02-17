@@ -97,22 +97,22 @@ interface CanisterUser {
   isDriverMode: boolean;
 }
 
-// Actor interface for user_canister
+// Actor interface for user_canister (underscore prefix = param names for docs only)
 interface UserCanisterActor {
   createUser: (
-    role: { passenger: null } | { driver: null } | { both: null },
-    name: string,
-    phone: string,
-    email: string
+    _role: { passenger: null } | { driver: null } | { both: null },
+    _name: string,
+    _phone: string,
+    _email: string
   ) => Promise<CanisterResult<CanisterUser>>;
   getUser: () => Promise<CanisterResult<CanisterUser>>;
   updateUser: (
-    name: [] | [string],
-    phone: [] | [string],
-    email: [] | [string],
-    photoUrl: [] | [string]
+    _name: [] | [string],
+    _phone: [] | [string],
+    _email: [] | [string],
+    _photoUrl: [] | [string]
   ) => Promise<CanisterResult<CanisterUser>>;
-  toggleDriverMode: (enable: boolean) => Promise<CanisterResult<CanisterUser>>;
+  toggleDriverMode: (_enable: boolean) => Promise<CanisterResult<CanisterUser>>;
   getUserCount: () => Promise<bigint>;
 }
 
@@ -198,9 +198,7 @@ async function getUserCanisterActor(): Promise<UserCanisterActor | null> {
 /**
  * Convert canister UserRole variant to frontend string type.
  */
-function parseUserRole(
-  role: { passenger: null } | { driver: null } | { both: null }
-): UserRole {
+function parseUserRole(role: { passenger: null } | { driver: null } | { both: null }): UserRole {
   if ('passenger' in role) return 'passenger';
   if ('driver' in role) return 'driver';
   return 'both';
@@ -209,9 +207,7 @@ function parseUserRole(
 /**
  * Convert frontend role string to canister variant.
  */
-function toCanisterRole(
-  role: UserRole
-): { passenger: null } | { driver: null } | { both: null } {
+function toCanisterRole(role: UserRole): { passenger: null } | { driver: null } | { both: null } {
   switch (role) {
     case 'passenger':
       return { passenger: null };
