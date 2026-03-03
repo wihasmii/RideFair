@@ -109,6 +109,31 @@ export async function findNearbyDrivers(
 }
 
 /**
+ * Get all available drivers for sync to location_canister.
+ * Returns drivers with is_available=true and updated_at within the TTL window.
+ */
+export async function getAvailableDriversForSync(
+  staleTTLSeconds: number
+): Promise<DriverLocation[]> {
+  const result = await pool.query(
+    `SELECT driver_id, lat, lon, geohash, is_available, updated_at
+     FROM driver_locations
+     WHERE is_available = true
+       AND updated_at > NOW() - INTERVAL '1 second' * $1`,
+    [staleTTLSeconds]
+  );
+
+  return result.rows.map((row) => ({
+    driverId: row.driver_id,
+    lat: row.lat,
+    lon: row.lon,
+    geohash: row.geohash,
+    isAvailable: row.is_available,
+    updatedAt: row.updated_at,
+  }));
+}
+
+/**
  * Mark a driver as offline (unavailable). Called on WebSocket disconnect.
  */
 export async function setDriverOffline(driverId: string): Promise<void> {

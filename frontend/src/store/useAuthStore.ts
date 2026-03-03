@@ -8,6 +8,7 @@
  * After authentication, fetches/creates user profile from user_canister.
  */
 
+import { Platform } from 'react-native';
 import create from 'zustand';
 import { persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,6 +21,8 @@ import {
   isDevMode,
 } from '../services/auth';
 import { fetchUser as icpFetchUser, createUser as icpCreateUser } from '../services/icp';
+import { useDriverRidesStore } from './useDriverRidesStore';
+import { useDriverStore } from './useDriverStore';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -118,16 +121,31 @@ export const useAuthStore = create(
                   });
                 }
               } catch (error) {
-                // Canister call failed - still authenticate but use persisted data
+                // Canister call failed (e.g. CORS on web, replica down)
                 console.warn('[Auth Store] Failed to fetch user from canister:', error);
-                const { user } = get();
-                set({
-                  isAuthenticated: true,
-                  principal: session.principal,
-                  delegationExpiry: session.delegationExpiry,
-                  needsOnboarding: !user,
-                  isLoading: false,
-                });
+                if (Platform.OS === 'web') {
+                  // On web, CORS typically blocks local replica. Don't auto-auth
+                  // — user must explicitly sign in. Clear stale session.
+                  await clearAuth();
+                  set({
+                    isAuthenticated: false,
+                    principal: null,
+                    delegationExpiry: null,
+                    user: null,
+                    needsOnboarding: false,
+                    isLoading: false,
+                  });
+                } else {
+                  // Native: assume temporary canister unavailability, allow in with cached data
+                  const { user } = get();
+                  set({
+                    isAuthenticated: true,
+                    principal: session.principal,
+                    delegationExpiry: session.delegationExpiry,
+                    needsOnboarding: !user,
+                    isLoading: false,
+                  });
+                }
               }
               return;
             }
@@ -213,6 +231,8 @@ export const useAuthStore = create(
 
       logout: async () => {
         await clearAuth();
+        useDriverRidesStore.getState().reset();
+        useDriverStore.getState().reset();
         set({
           isAuthenticated: false,
           user: null,

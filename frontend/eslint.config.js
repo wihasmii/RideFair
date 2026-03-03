@@ -74,6 +74,7 @@ module.exports = [
       'metro.config.js',
       '.prettierrc.js',
       'lint-staged.config.js',
+      'scripts/**',
     ],
   },
 ];

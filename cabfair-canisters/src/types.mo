@@ -49,16 +49,6 @@ module {
     isAvailable: Bool;
   };
 
-  // Ride request used by location_canister to find nearest driver
-  public type RideRequest = {
-    requestId: Text;
-    passengerId: UserId;
-    pickup: Location;
-    dropoff: Location;
-    estimatedFare: Float;
-    timestamp: Int;
-  };
-
   // Ride lifecycle states
   public type RideState = {
     #requested;

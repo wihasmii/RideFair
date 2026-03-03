@@ -71,7 +71,9 @@ persistent actor DriverCanister {
     }
   };
 
-  // Creates a new driver profile with pending background check
+  // Creates a new driver profile.
+  // Internal testing: auto-approve. MVP will use Checkr and create with #pending,
+  // then updateBackgroundCheck after Checkr returns.
   public shared(msg) func createDriverProfile(vehicle: Vehicle) : async Result.Result<DriverProfile, Text> {
     let caller = msg.caller;
 
@@ -104,9 +106,9 @@ persistent actor DriverCanister {
     let newProfile: DriverProfile = {
       userId = caller;
       vehicle = vehicle;
-      backgroundCheckStatus = #pending;
-      backgroundCheckDate = null;
-      isApproved = false;
+      backgroundCheckStatus = #approved;
+      backgroundCheckDate = ?Time.now();
+      isApproved = true;
       isOnline = false;
       totalRides = 0;
       rating = 5.0;

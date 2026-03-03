@@ -4,10 +4,12 @@
  * Protocol:
  * 1. Driver connects to ws://host:port
  * 2. Driver sends JSON messages every ~10 seconds:
- *    { "type": "location", "driverId": "abc-123", "lat": 38.9072, "lon": -77.0369 }
+ *    { "type": "location", "driverId": "<ICP Principal>", "lat": 38.9072, "lon": -77.0369 }
  * 3. On going offline:
- *    { "type": "offline", "driverId": "abc-123" }
+ *    { "type": "offline", "driverId": "<ICP Principal>" }
  * 4. On disconnect, the driver is automatically marked unavailable.
+ *
+ * driverId must be a valid ICP Principal string (e.g. from identity.getPrincipal().toText()).
  *
  * Why WebSocket instead of HTTP polling?
  * - Lower latency: no connection overhead per update
@@ -15,11 +17,25 @@
  * - Bidirectional: we can push ride requests to drivers later
  */
 
+import { Principal } from '@dfinity/principal';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Server } from 'http';
 
 import { upsertDriverLocation, setDriverOffline } from './database';
+import { removeDriverFromCanister } from './locationCanister';
 import { encode } from './geohash';
+
+/**
+ * Validate that driverId is a valid ICP Principal string.
+ */
+function isValidPrincipal(driverId: string): boolean {
+  try {
+    Principal.fromText(driverId);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Track which driver is on which socket, so we can mark them
 // offline on disconnect even if they didn't send an "offline" message.
@@ -45,7 +61,7 @@ type DriverMessage = LocationMessage | OfflineMessage;
 
 /**
  * Validate and parse an incoming message.
- * Returns null if the message is malformed.
+ * Returns null if the message is malformed or driverId is not a valid ICP Principal.
  */
 function parseMessage(data: string): DriverMessage | null {
   try {
@@ -54,6 +70,7 @@ function parseMessage(data: string): DriverMessage | null {
     if (msg.type === 'location') {
       if (
         typeof msg.driverId === 'string' &&
+        isValidPrincipal(msg.driverId) &&
         typeof msg.lat === 'number' &&
         typeof msg.lon === 'number' &&
         msg.lat >= -90 && msg.lat <= 90 &&
@@ -64,7 +81,7 @@ function parseMessage(data: string): DriverMessage | null {
     }
 
     if (msg.type === 'offline') {
-      if (typeof msg.driverId === 'string') {
+      if (typeof msg.driverId === 'string' && isValidPrincipal(msg.driverId)) {
         return msg as unknown as OfflineMessage;
       }
     }
@@ -92,7 +109,11 @@ export function setupWebSocket(server: Server): WebSocketServer {
     ws.on('message', async (raw) => {
       const msg = parseMessage(raw.toString());
       if (!msg) {
-        ws.send(JSON.stringify({ error: 'Invalid message format' }));
+        ws.send(
+          JSON.stringify({
+            error: 'Invalid message format. driverId must be a valid ICP Principal.',
+          })
+        );
         return;
       }
 
@@ -109,6 +130,10 @@ export function setupWebSocket(server: Server): WebSocketServer {
 
         if (msg.type === 'offline') {
           await setDriverOffline(msg.driverId);
+          const removeResult = await removeDriverFromCanister(msg.driverId);
+          if ('err' in removeResult) {
+            console.warn(`[WS] Could not remove driver from canister: ${removeResult.err}`);
+          }
           socketDriverMap.delete(ws);
           ws.send(JSON.stringify({ status: 'ok', offline: true }));
         }
@@ -125,6 +150,10 @@ export function setupWebSocket(server: Server): WebSocketServer {
         await setDriverOffline(driverId).catch((err) =>
           console.error('[WS] Failed to mark driver offline:', err)
         );
+        const removeResult = await removeDriverFromCanister(driverId);
+        if ('err' in removeResult) {
+          console.warn(`[WS] Could not remove driver from canister: ${removeResult.err}`);
+        }
         socketDriverMap.delete(ws);
       }
     });

@@ -36,7 +36,7 @@ export interface Ride {
   pickup: Location;
   dropoff: Location;
   state: RideState;
-  estimatedFare: number;
+  estimatedFare: FareBreakdown;
   actualFare?: FareBreakdown;
   requestedAt: number;
   matchedAt?: number;
@@ -57,3 +57,26 @@ export interface User {
   createdAt: number;
 }
 
+export type BackgroundCheckStatus = 'pending' | 'approved' | 'rejected';
+
+export interface Vehicle {
+  make: string;
+  model: string;
+  year: number;
+  color: string;
+  licensePlate: string;
+  photoUrls: string[];
+}
+
+export interface DriverProfile {
+  userId: string;
+  vehicle: Vehicle;
+  backgroundCheckStatus: BackgroundCheckStatus;
+  backgroundCheckDate: number | null;
+  isApproved: boolean;
+  isOnline: boolean;
+  totalRides: number;
+  rating: number;
+  acceptanceRate: number;
+  createdAt: number;
+}
