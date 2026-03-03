@@ -141,43 +141,48 @@ type DriverLocation = {
   timestamp: Time.Time;
   isAvailable: Bool;
 };
-
-type RideRequest = {
-  requestId: Text;
-  passengerId: UserId;
-  pickup: Location;
-  dropoff: Location;
-  estimatedFare: Float;
-  timestamp: Time.Time;
-};
 ```
 
 ### Methods
 
-#### updateDriverLocation
-Updates driver's current location (called by GPS aggregator).
+#### setAggregatorPrincipal
+One-time setup: registers the GPS aggregator's principal as the only authorized caller for `updateDriverLocation` and `removeDriver`. Call immediately after deploy.
 ```motoko
-public func updateDriverLocation(
+public shared(msg) func setAggregatorPrincipal(p: Principal) : async Result.Result<(), Text>
+```
+
+#### updateDriverLocation
+Updates driver's current location. **Only the configured aggregator principal can call.** Validates: driverId is approved (driver_canister), geohash format, rate limit (5s per driver).
+```motoko
+public shared(msg) func updateDriverLocation(
   driverId: UserId,
   location: Location,
+  geohash: Geohash,
   isAvailable: Bool
 ) : async Result.Result<(), Text>
 ```
 
-#### findNearestDriver
-Finds nearest available driver with radius expansion.
+#### removeDriver
+Removes driver from the location index (when they go offline). **Only the configured aggregator principal can call.**
 ```motoko
-public func findNearestDriver(request: RideRequest) 
-  : async Result.Result<UserId, Text>
+public shared(msg) func removeDriver(driverId: UserId) : async Result.Result<(), Text>
+```
+
+#### findNearestDriver
+Finds nearest available drivers from a list of candidates, sorted by distance.
+```motoko
+public func findNearestDriver(
+  pickup: Location,
+  candidateDriverIds: [UserId]
+) : async Result.Result<[UserId], Text>
 ```
 
 **Algorithm:**
-1. Start at radius 0 (center cell only)
-2. Search for available drivers
-3. If none found, expand to radius 1 (8 neighbors)
-4. Continue to radius 2, 3 until found or max reached
-5. Sort by haversine distance
-6. Return nearest driver ID
+1. GPS aggregator performs spatial query (geohash neighbors) and passes candidate IDs
+2. Verifies each candidate is available and not stale
+3. Computes haversine distance from pickup to each driver
+4. Sorts by distance (ascending)
+5. Returns up to 10 nearest driver IDs (enables "driver declined → try next" flow)
 
 ### Geohash Implementation
 ```motoko

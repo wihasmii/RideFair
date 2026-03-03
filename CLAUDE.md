@@ -61,6 +61,7 @@
 # Development
 npm run start          # Start Expo
 npm run ios            # iOS simulator
+npm run android        # Android emulator
 npm run lint           # ESLint
 npm run typecheck      # TypeScript
 npm test               # Jest

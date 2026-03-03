@@ -718,14 +718,6 @@ type DriverLocation = {
   isAvailable: Bool;
 };
 
-type RideRequest = {
-  requestId: Text;
-  passengerId: UserId;
-  pickup: Location;
-  dropoff: Location;
-  estimatedFare: Float;
-  timestamp: Time.Time;
-};
 ```
 
 ### Geohash Implementation
@@ -783,38 +775,43 @@ public func updateDriverLocation(
 };
 ```
 
-### Matching Algorithm with Radius Expansion
+### Matching Algorithm
 
-**REVISED in v1.1:** Corrected to expand search radius progressively until drivers found
+**Note:** The GPS aggregator performs the spatial query (geohash neighbors) and passes candidate driver IDs. The location_canister verifies availability, computes haversine distance from pickup, and returns the nearest driver.
 
 ```motoko
-public func findNearestDriver(request: RideRequest) 
-  : async Result.Result<UserId, Text> {
+public func findNearestDriver(
+  pickup: Location,
+  candidateDriverIds: [UserId]
+) : async Result.Result<UserId, Text> {
   
-  let maxRadius = 3; // Search up to 3 rings (~3.6km)
+  // 1. No candidates from aggregator
+  if (candidateDriverIds.size() == 0) {
+    return #err("No drivers available");
+  };
   
-  // 1. Expand search until we find drivers OR hit max radius
-  var currentRadius = 0; // Start from center cell
-  var initialCandidates : [DriverLocation] = [];
-  
-  while (initialCandidates.size() == 0 and currentRadius <= maxRadius) {
-    initialCandidates := searchRadius(request.pickup, currentRadius);
-    
-    if (initialCandidates.size() == 0) {
-      currentRadius += 1;
+  // 2. Find nearest available, non-stale driver by haversine distance
+  var bestDriver : ?UserId = null;
+  var bestDistance = 1_000_000.0;
+  for (id in candidateDriverIds.vals()) {
+    switch (driverMap.get(id)) {
+      case (?loc) {
+        if (loc.isAvailable and (now - loc.timestamp) < STALE_THRESHOLD_NS) {
+          let dist = haversineDistance(pickup, loc.location);
+          if (dist < bestDistance) {
+            bestDistance := dist;
+            bestDriver := ?id;
+          };
+        };
+      };
+      case null {};
     };
   };
   
-  // 2. No drivers found even at max radius
-  if (initialCandidates.size() == 0) {
-    return #err("No drivers available within " # Int.toText(maxRadius * 1200) # " meters");
+  switch (bestDriver) {
+    case (?driverId) { #ok(driverId) };
+    case null { #err("No drivers available") };
   };
-  
-  // 3. Sort by distance (closest first)
-  let sorted = sortByDistance(initialCandidates, request.pickup);
-  
-  // 4. Return nearest driver
-  #ok(sorted[0].driverId)
 };
 ```
 
@@ -2432,58 +2429,38 @@ var activeMatching = HashMap.HashMap<Text, MatchingState>(...);
 
 **Initial Matching:**
 ```motoko
-public func findNearestDriver(request: RideRequest) 
-  : async Result.Result<UserId, Text> {
+public func findNearestDriver(
+  pickup: Location,
+  candidateDriverIds: [UserId]
+) : async Result.Result<UserId, Text> {
   
-  let rideId = request.id;
-  let maxRadius = 3;
-  
-  // 1. Expand search until we find drivers
-  var currentRadius = 0;
-  var initialCandidates : [DriverLocation] = [];
-  
-  while (initialCandidates.size() == 0 and currentRadius <= maxRadius) {
-    initialCandidates := searchRadius(request.pickup, currentRadius);
-    if (initialCandidates.size() == 0) {
-      currentRadius += 1;
-    };
-  };
-  
-  if (initialCandidates.size() == 0) {
+  // Aggregator provides candidates; canister picks nearest by haversine
+  if (candidateDriverIds.size() == 0) {
     return #err("No drivers available");
   };
   
-  // 2. Sort by distance
-  let sorted = sortByDistance(initialCandidates, request.pickup);
-  
-  // 3. Offer to closest driver
-  let closestDriver = sorted[0].driverId;
-  
-  // 4. Initialize matching state
-  let matchingState : MatchingState = {
-    rideId = rideId;
-    currentRadius = currentRadius;
-    maxRadius = maxRadius;
-    candidateQueue = Array.map(sorted, func(loc) { loc.driverId });
-    currentOffer = ?{
-      rideId = rideId;
-      driverId = closestDriver;
-      offeredAt = Time.now();
-      status = #pending;
-    };
-    offersHistory = [];
-  };
-  
-  activeMatching.put(rideId, matchingState);
-  
-  // 5. Start async background search
-  if (currentRadius < maxRadius) {
-    ignore async {
-      await expandSearchInBackground(rideId, request.pickup);
+  // Find nearest available, non-stale driver
+  var bestDriver : ?UserId = null;
+  var bestDistance = 1_000_000.0;
+  for (id in candidateDriverIds.vals()) {
+    switch (driverMap.get(id)) {
+      case (?loc) {
+        if (loc.isAvailable and (now - loc.timestamp) < STALE_THRESHOLD_NS) {
+          let dist = haversineDistance(pickup, loc.location);
+          if (dist < bestDistance) {
+            bestDistance := dist;
+            bestDriver := ?id;
+          };
+        };
+      };
+      case null {};
     };
   };
   
-  #ok(closestDriver)
+  switch (bestDriver) {
+    case (?driverId) { #ok(driverId) };
+    case null { #err("No drivers available") };
+  };
 };
 ```
 

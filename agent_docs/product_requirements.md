@@ -219,7 +219,6 @@ driverEarnings = total - tax - insurance - platformFee
 - ❌ Driver Earnings Dashboard
 - ❌ Governance Token / DAO Voting
 - ❌ Public Blockchain Explorer
-- ❌ Android App
 - ❌ Web App
 - ❌ Advanced Matching (AI, multi-objective)
 - ❌ Customer Support Chat
@@ -316,7 +315,7 @@ Shared:
 ```
 
 ### Typography
-- Primary: SF Pro (iOS system font)
+- Primary: System font (SF Pro on iOS, Roboto on Android)
 - Large buttons: 48pt
 - Readable labels: 16pt
 
@@ -334,8 +333,8 @@ Shared:
 
 ### Accessibility
 - WCAG 2.1 Level AA
-- VoiceOver support
-- Dynamic Type support
+- VoiceOver (iOS) and TalkBack (Android) support
+- Dynamic Type (iOS) and font scaling (Android) support
 - 4.5:1 contrast for text
 - All buttons have accessible labels
 

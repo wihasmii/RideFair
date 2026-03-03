@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { DriverEnRouteScreen } from '../screens/driver/DriverEnRouteScreen';
 import { DriverHomeScreen } from '../screens/driver/DriverHomeScreen';
+import { useDriverRidesStore } from '../store/useDriverRidesStore';
 
 export type DriverStackParamList = {
   DriverHome: undefined;
+  DriverEnRoute: undefined;
 };
 
 const Stack = createNativeStackNavigator<DriverStackParamList>();
 
 /**
- * Stack for Driver mode: Home (Go Online) and later Request, Navigation, ActiveRide.
+ * Stack for Driver mode: Home (Go Online), IncomingRideCard overlay, ActiveRide.
  */
 export function DriverStack(): React.JSX.Element {
   return (
@@ -19,6 +24,22 @@ export function DriverStack(): React.JSX.Element {
       }}
     >
       <Stack.Screen name="DriverHome" component={DriverHomeScreen} />
+      <Stack.Screen name="DriverEnRoute" component={DriverEnRouteScreen} />
     </Stack.Navigator>
   );
+}
+
+/**
+ * Hook to navigate to DriverEnRoute when active ride exists.
+ * Used by DriverHomeScreen to redirect after accept.
+ */
+export function useDriverActiveRideNav(): void {
+  const navigation = useNavigation<NativeStackNavigationProp<DriverStackParamList>>();
+  const activeRide = useDriverRidesStore(s => s.activeRide);
+
+  useEffect(() => {
+    if (activeRide) {
+      navigation.navigate('DriverEnRoute');
+    }
+  }, [activeRide, navigation]);
 }

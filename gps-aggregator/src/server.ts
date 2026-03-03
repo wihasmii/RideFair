@@ -15,8 +15,20 @@ import 'dotenv/config';
 import http from 'http';
 import express, { Request, Response } from 'express';
 
-import { testConnection, findNearbyDrivers, cleanupStaleLocations, closePool } from './database';
+import {
+  testConnection,
+  findNearbyDrivers,
+  getAvailableDriversForSync,
+  cleanupStaleLocations,
+  closePool,
+} from './database';
 import { getSearchArea } from './geohash';
+import {
+  initLocationCanister,
+  ensureAggregatorPrincipal,
+  syncDriverLocation,
+  isLocationCanisterConfigured,
+} from './locationCanister';
 import { setupWebSocket } from './websocket';
 
 // ============================================================================
@@ -29,12 +41,23 @@ const STALE_TTL_SECONDS = parseInt(process.env.STALE_TTL_SECONDS ?? '30', 10);
 // How often to run the cleanup job (remove drivers with no GPS ping)
 const CLEANUP_INTERVAL_MS = 15_000; // 15 seconds
 
+// How often to sync driver locations to location_canister
+const SYNC_TO_ICP_INTERVAL_MS = 15_000; // 15 seconds
+
 // ============================================================================
 // Express App
 // ============================================================================
 
 const app = express();
 app.use(express.json());
+
+/**
+ * GET /
+ * Redirect to /health for convenience when visiting in a browser.
+ */
+app.get('/', (_req: Request, res: Response) => {
+  res.redirect(302, '/health');
+});
 
 /**
  * GET /health
@@ -76,14 +99,55 @@ app.get('/drivers/nearby', async (req: Request, res: Response) => {
 // Server Startup
 // ============================================================================
 
+async function syncToLocationCanister(): Promise<void> {
+  if (!isLocationCanisterConfigured()) return;
+
+  try {
+    const drivers = await getAvailableDriversForSync(STALE_TTL_SECONDS);
+    let synced = 0;
+    let failed = 0;
+
+    for (const d of drivers) {
+      const result = await syncDriverLocation(
+        d.driverId,
+        d.lat,
+        d.lon,
+        d.geohash,
+        d.isAvailable
+      );
+      if ('ok' in result) {
+        synced += 1;
+      } else {
+        failed += 1;
+        if (failed <= 3) {
+          console.warn(`[Sync] Failed to sync ${d.driverId}: ${result.err}`);
+        }
+      }
+    }
+
+    if (synced > 0 || failed > 0) {
+      console.log(`[Sync] Synced ${synced} driver(s) to location_canister${failed > 0 ? `, ${failed} failed` : ''}`);
+    }
+  } catch (error) {
+    console.error('[Sync] Error syncing to location_canister:', error);
+  }
+}
+
 async function start(): Promise<void> {
   // Verify database is reachable before accepting connections
   await testConnection();
+
+  // Initialize ICP location canister client (if configured)
+  await initLocationCanister();
+  await ensureAggregatorPrincipal();
 
   const server = http.createServer(app);
 
   // Attach WebSocket to the same HTTP server
   setupWebSocket(server);
+
+  // Periodic sync to location_canister
+  const syncInterval = setInterval(syncToLocationCanister, SYNC_TO_ICP_INTERVAL_MS);
 
   // Periodic cleanup: remove drivers who haven't pinged within the TTL
   const cleanupInterval = setInterval(async () => {
@@ -100,6 +164,7 @@ async function start(): Promise<void> {
   // Graceful shutdown: close connections cleanly on SIGTERM/SIGINT
   const shutdown = async () => {
     console.log('\n[Server] Shutting down...');
+    clearInterval(syncInterval);
     clearInterval(cleanupInterval);
     server.close();
     await closePool();

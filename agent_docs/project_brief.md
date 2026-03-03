@@ -66,7 +66,7 @@ npm test            # All tests must pass
 ### Before Release
 - [ ] All success metrics tracking implemented
 - [ ] Error handling for all failure modes
-- [ ] Tested on physical device (not just simulator)
+- [ ] Tested on physical iOS and Android devices (not just simulators)
 - [ ] Canister upgrades tested (stable storage works)
 
 ---
@@ -164,7 +164,8 @@ cd gps-aggregator && npm run dev  # GPS service
 # Build & Deploy
 dfx deploy              # Local canisters
 dfx deploy --network ic # Mainnet canisters
-npx expo run:ios        # iOS build
+cd frontend && npx expo run:ios        # iOS build
+cd frontend && npx expo run:android    # Android build
 
 # Testing
 npm test                # Jest tests
@@ -244,5 +245,5 @@ dfx canister id user_canister
 - Fundraising ($500K-700K)
 - TNC license application
 - Real payments (Stripe Connect)
-- 100-ride test in Arlington
+- 100-ride test in Arlington (iOS + Android)
 - Expand to DC proper

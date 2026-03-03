@@ -5,6 +5,7 @@
 **App:** CabFair  
 **Goal:** Decentralized rideshare platform reducing driver take rates from 40-65% to 10-20%, with radical transparency through on-chain receipts  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe  
+**Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build)  
 **Current Phase:** Phase 2 — Core Features (Apr-May 2026)
 **Timeline:** 5 months  
 **Budget:** $1,200-1,800
@@ -63,7 +64,7 @@ Does this plan look right?
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-09
+**Last Updated:** 2026-02-04
 **Working On:** Phase 2 - Core Features
 **Recently Completed:**
 - Set up DFX (v0.30.2)
@@ -109,7 +110,7 @@ Does this plan look right?
   - Accepts pre-computed geohash from aggregator (no redundant on-chain geohash logic)
   - `findNearestDriver(request, candidateDriverIds)` — aggregator passes pre-filtered candidate list, canister verifies availability/staleness and sorts by haversine distance
   - `updateDriverLocation`, `removeDriver`, `getDriverLocation`, `getAvailableDriverCount`, `status`
-  - Added shared types to `types.mo`: Geohash, DriverLocation, RideRequest
+  - Added shared types to `types.mo`: Geohash, DriverLocation
   - 60s stale threshold (accounts for aggregator→canister sync latency)
   - All canisters (user, driver, location) compile cleanly
 - **ride_canister built** (`cabfair-canisters/src/ride_canister/`):
@@ -122,9 +123,16 @@ Does this plan look right?
   - Added shared types to `types.mo`: RideState, Ride
   - TODO: Restrict `getRide` to ride participants only; add `UserId → [rideId]` secondary index for `getMyRides` efficiency
   - All canisters (user, driver, location, ride) compile cleanly
+- **Passenger home screen Phase B:** Mapbox service (geocoding + directions); useRideStore; fare calculation (matches ride_canister); DestinationSearch with autocomplete; FareEstimateCard; RequestScreen (confirmation); full flow: search destination → fare estimate → Request Ride → Confirm. Requires EXPO_PUBLIC_MAPBOX_TOKEN in .env
+- **Driver home screen:** driver_canister added to ICP service (`src/services/icp.ts`): fetchDriverProfile, setDriverOnlineStatus; useDriverStore (`src/store/useDriverStore.ts`) with fetchDriverProfile, setOnlineStatus, reset; DriverHomeScreen (`src/screens/driver/DriverHomeScreen.tsx`) with map placeholder, location fetch, Go Online toggle, approval states (no profile → Apply to Drive; pending → Pending Approval; rejected → Not Approved; approved → Switch); Map component (`src/components/common/Map.tsx`) optional accentColor prop for driver green dot; useAuthStore resets useDriverStore on logout
+- **C1 — Driver GPS to aggregator:** Created `src/services/gpsAggregator.ts` WebSocket client; when driver is online, connects to `ws://127.0.0.1:3001` (iOS) or `ws://10.0.2.2:3001` (Android emulator) via `getLocalHost()`, or `EXPO_PUBLIC_GPS_AGGREGATOR_WS_URL`; sends `{ type: "location", driverId, lat, lon }` every ~10s via `getCurrentPosition`; on offline sends `{ type: "offline", driverId }` and disconnects; wired into DriverHomeScreen via useEffect when `driverProfile.isOnline` and `principal` are set
+- **C2 — Aggregator syncs to location_canister:** GPS aggregator syncs driver locations to ICP every 15s; calls `removeDriver` on offline/disconnect. **Security:** (1) Only aggregator principal can call updateDriverLocation/removeDriver; (2) driverId validated via driver_canister.getDriverProfile (must be approved); (3) geohash format validated (base32, 5–12 chars); (4) rate limit 5s per driver. New `gps-aggregator/src/locationCanister.ts` with Ed25519 identity; `setAggregatorPrincipal` one-time setup; env: `LOCATION_CANISTER_ID`, `ICP_REPLICA_URL`, `AGGREGATOR_IDENTITY_PATH`
+- **B1 — Frontend-driven matching orchestrator:** After requestRide, frontend calls `orchestrator.runMatching(rideId, pickup)`: GET gps-aggregator/drivers/nearby → location_canister.findNearestDriver → ride_canister.matchDriver (or setNoDriversAvailable). New `src/services/orchestrator.ts`; location_canister + matchDriver/setNoDriversAvailable in ICP service; dev proxy forwards /gps/* to aggregator. **Future (B2):** Backend orchestrator for retries, 30s driver timeout, push-based notification — see agent_docs for migration notes.
+- **D — Ride acceptance flow (driver):** D1: acceptRide in ICP service; D2: useDriverRidesStore polls getMyRides every 2.5s when online, filters #matched for this driver; D3: IncomingRideCard (pickup, dropoff, fare, Accept/Decline); D4: DriverStack has DriverEnRouteScreen, navigate on accept; DriverHomeScreen shows IncomingRideCard overlay when incoming ride; DriverEnRouteScreen placeholder for active ride (Phase 2: navigation + completion)
+- **Android support:** `getLocalHost()` utility for emulator (10.0.2.2); `usesCleartextTraffic` in app.json; Android Studio setup in tech_stack.md
 
 **Blocked By:** None
-**Next Up:** Phase 2 — Implement passenger home screen ("Where to?") and driver home screen (Go Online toggle)
+**Next Up:** Phase 2 polish — navigation to pickup/dropoff, ride completion, live tracking
 
 ---
 
@@ -132,7 +140,7 @@ Does this plan look right?
 
 ### Phase 1: Foundation (Weeks 1-4) — Mar 2026
 - [ ] Complete Dacade ICP course
-- [x] Set up development environment (dfx, Node.js, Xcode, Expo)
+- [x] Set up development environment (dfx, Node.js, Xcode, Android Studio, Expo)
 - [x] Deploy "Hello World" canister to local ICP
 - [x] Create GitHub repo with branching strategy
 - [x] Build user_canister (Motoko) — create/get user
@@ -149,11 +157,11 @@ Does this plan look right?
 - [x] Build GPS aggregator (Node.js + WebSocket)
 - [x] Build location_canister (matching via aggregator candidates, on-chain transparency)
 - [x] Build ride_canister (state machine, fare calculation)
-- [ ] Implement passenger home screen ("Where to?")
-- [ ] Implement driver home screen (Go Online toggle)
+- [x] Implement passenger home screen ("Where to?")
+- [x] Implement driver home screen (Go Online toggle)
 - [ ] Integrate Mapbox Navigation SDK
-- [ ] Build ride request flow (passenger side)
-- [ ] Build ride acceptance flow (driver side)
+- [x] Build ride request flow (passenger side)
+- [x] Build ride acceptance flow (driver side)
 - [ ] Implement live tracking (both sides)
 - [ ] Build navigation screens (pickup → dropoff)
 
@@ -162,11 +170,21 @@ Does this plan look right?
 - [ ] Build receipt screen (transparent breakdown)
 - [ ] Integrate Checkr API (background checks)
 - [ ] Add push notifications (Firebase)
-- [ ] Deploy to TestFlight
+- [ ] Deploy to TestFlight (iOS) and Google Play Internal Testing (Android)
 - [ ] Recruit beta testers (8 drivers, 15 riders)
 - [ ] Execute 20+ test rides
 - [ ] Fix bugs, iterate on feedback
 - [ ] Evaluate success metrics
+
+---
+
+## Future Backend Improvements
+
+**B2 — Backend orchestrator (replace B1 when scaling):**
+- New Node.js orchestrator service with `POST /match-ride { rideId }`
+- Enables: retries (driver declined → try next), 30s accept timeout, push notifications
+- Frontend calls orchestrator after requestRide instead of running matching inline
+- See Part B plan (Option B2) for full spec
 
 ---
 
@@ -242,7 +260,9 @@ Does this plan look right?
 cd frontend
 npm run start          # Start Expo dev server
 npm run web            # Start and open in browser (web-first testing)
-npm run ios            # Run on iOS simulator
+npm run web:dev        # Web + CORS proxy for local ICP (dfx must be running)
+npm run ios            # Run on iOS simulator (native build)
+npm run android        # Run on Android emulator (native build; requires Android Studio; not Expo Go)
 npm run web:export     # Export static web build and serve on :5000
 npm run lint           # ESLint check (when configured)
 npm run typecheck      # TypeScript check (when configured)
@@ -291,6 +311,7 @@ git push origin feature/user-authentication
 3. What's the acceptance criteria? (Check `agent_docs/product_requirements.md`)
 4. How will we verify this works? (Check `agent_docs/testing.md`)
 5. Does this affect both Driver and Rider modes? (Usually yes)
+6. Does this affect both iOS and Android? (Test on both when touching native/UI)
 
 ---
 

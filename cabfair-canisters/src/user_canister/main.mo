@@ -182,6 +182,36 @@ persistent actor UserCanister {
     }
   };
 
+  // Update role (e.g. passenger -> both when applying to drive)
+  public shared(msg) func updateRole(newRole: UserRole) : async Result.Result<User, Text> {
+    let caller = msg.caller;
+
+    if (Principal.isAnonymous(caller)) {
+      return #err("Anonymous callers not allowed");
+    };
+
+    switch (users.get(caller)) {
+      case (?user) {
+        let allowed = switch (user.role, newRole) {
+          case (#passenger, #both) { true };
+          case (#passenger, #driver) { true };
+          case (#driver, #both) { true };
+          case (#both, #driver) { true };
+          case _ { false };
+        };
+        if (not allowed) {
+          return #err("Role change not allowed");
+        };
+        let updatedUser: User = { user with role = newRole };
+        users.put(caller, updatedUser);
+        #ok(updatedUser)
+      };
+      case null {
+        #err("User not found")
+      };
+    }
+  };
+
   // Update user profile
   public shared(msg) func updateUser(
     name: ?Text,

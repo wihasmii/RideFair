@@ -1,16 +1,163 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
 /**
- * Rider home: "Where to?" — placeholder until we add search and map.
+ * Rider home: "Where to?" with map, destination search, and fare estimate.
  */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import { FareEstimateCard } from '../../components/common/FareEstimateCard';
+import { DestinationSearch } from '../../components/common/DestinationSearch';
+import { Map } from '../../components/common/Map';
+import {
+  getCurrentPosition,
+  requestPermissions,
+  type Coordinates,
+  type GetLocationResult,
+} from '../../services/location';
+import { getDirections } from '../../services/mapbox';
+import { calculateFare } from '../../utils/fare';
+import { useRideStore } from '../../store/useRideStore';
+import { RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
+import type { RiderStackParamList } from '../../navigation/RiderStack';
+import type { GeocodeFeature } from '../../services/mapbox';
+
+const DEFAULT_CENTER: Coordinates = { lat: 38.9072, lon: -77.0369 };
+
+type Nav = NativeStackNavigationProp<RiderStackParamList, 'RiderHome'>;
+
 export function RiderHomeScreen(): React.JSX.Element {
+  const navigation = useNavigation<Nav>();
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const [isFetchingFare, setIsFetchingFare] = useState(false);
+
+  const dropoff = useRideStore(s => s.dropoff);
+  const estimatedFare = useRideStore(s => s.estimatedFare);
+  const setPickup = useRideStore(s => s.setPickup);
+  const setDropoff = useRideStore(s => s.setDropoff);
+  const setEstimatedFare = useRideStore(s => s.setEstimatedFare);
+
+  const fetchLocation = useCallback(async () => {
+    setIsLoadingLocation(true);
+    setLocationError(null);
+
+    const granted = await requestPermissions();
+    if (!granted) {
+      setLocationError('Location permission denied');
+      setIsLoadingLocation(false);
+      return;
+    }
+
+    const result: GetLocationResult = await getCurrentPosition();
+    if (result.ok) {
+      setUserLocation(result.coords);
+    } else {
+      const msg =
+        result.error === 'permission_denied'
+          ? 'Location permission denied'
+          : result.error === 'timeout'
+            ? 'Location request timed out'
+            : 'Unable to get location';
+      setLocationError(msg);
+    }
+    setIsLoadingLocation(false);
+  }, []);
+
+  useEffect(() => {
+    fetchLocation();
+  }, [fetchLocation]);
+
+  const handleDestinationSelect = useCallback(
+    async (feature: GeocodeFeature | null) => {
+      if (!feature) {
+        setDropoff(null);
+        setEstimatedFare(null);
+        return;
+      }
+
+      const dropoffLoc = {
+        lat: feature.center[1],
+        lon: feature.center[0],
+        address: feature.place_name,
+      };
+      setDropoff(dropoffLoc);
+
+      if (!userLocation) {
+        setEstimatedFare(null);
+        return;
+      }
+
+      const pickupLoc = {
+        lat: userLocation.lat,
+        lon: userLocation.lon,
+        address: 'Current location',
+      };
+      setPickup(pickupLoc);
+
+      setIsFetchingFare(true);
+      const dir = await getDirections(
+        { lat: userLocation.lat, lon: userLocation.lon },
+        { lat: dropoffLoc.lat, lon: dropoffLoc.lon }
+      );
+      setIsFetchingFare(false);
+
+      if (dir) {
+        const fare = calculateFare(dir.distanceKm, dir.durationSec);
+        setEstimatedFare(fare);
+      } else {
+        setEstimatedFare(null);
+      }
+    },
+    [userLocation, setPickup, setDropoff, setEstimatedFare]
+  );
+
+  const handleRequestRide = useCallback(() => {
+    navigation.navigate('Request');
+  }, [navigation]);
+
+  const center = userLocation ?? DEFAULT_CENTER;
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Where to?</Text>
-      <Text style={styles.subtitle}>
-        Enter your destination to request a ride.
-      </Text>
+      <View style={styles.mapContainer}>
+        {isLoadingLocation ? (
+          <View style={styles.loadingMap}>
+            <ActivityIndicator size="large" color={RIDER_BLUE} />
+            <Text style={styles.loadingText}>Getting your location...</Text>
+          </View>
+        ) : (
+          <Map center={center} userLocation={userLocation} />
+        )}
+      </View>
+
+      <View style={styles.searchBar}>
+        <Text style={styles.searchLabel}>Where to?</Text>
+        <DestinationSearch
+          userLocation={userLocation}
+          onSelect={handleDestinationSelect}
+          selectedAddress={dropoff?.address}
+        />
+      </View>
+
+      {estimatedFare && (
+        <FareEstimateCard
+          fare={estimatedFare}
+          onRequestRide={handleRequestRide}
+          isLoading={isFetchingFare}
+        />
+      )}
+
+      {locationError && (
+        <View style={styles.errorBar}>
+          <Text style={styles.errorText}>{locationError}</Text>
+          <TouchableOpacity onPress={fetchLocation} style={styles.retryButton}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -18,19 +165,60 @@ export function RiderHomeScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
+    backgroundColor: '#F5F5F5',
   },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#212121',
+  mapContainer: {
+    flex: 1,
+  },
+  loadingMap: {
+    flex: 1,
+    backgroundColor: '#E8E8E8',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: '#616161',
+  },
+  searchBar: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  searchLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: TEXT_PRIMARY,
     marginBottom: 8,
   },
-  subtitle: {
+  errorBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFEBEE',
+  },
+  errorText: {
     fontSize: 14,
-    color: '#212121',
-    textAlign: 'center',
+    color: '#C62828',
+    flex: 1,
+  },
+  retryButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  retryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: RIDER_BLUE,
   },
 });

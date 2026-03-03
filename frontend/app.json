@@ -24,10 +24,20 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.cabfair.app"
+      "package": "com.cabfair.app",
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "@rnmapbox/maps",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CabFair uses your location to show your position on the map and find nearby drivers."
+        }
+      ]
+    ]
   }
 }

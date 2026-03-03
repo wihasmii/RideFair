@@ -104,6 +104,8 @@ npm install @dfinity/agent @dfinity/principal @dfinity/candid
 
 # Install dev dependencies
 npm install -D @types/react @types/react-native eslint prettier
+
+# For Android: npx expo run:android (requires Android Studio; see Android Studio Setup)
 ```
 
 ---
@@ -288,7 +290,41 @@ CREATE INDEX idx_updated_at ON driver_locations(updated_at);
 | npm | 10.x | Package manager |
 | DFX | 0.15+ | ICP development |
 | Xcode | 15+ | iOS builds |
+| Android Studio | Latest | Android builds + emulator |
 | VS Code / Cursor | Latest | IDE |
+
+### Android Studio Setup (Required for Android)
+
+CabFair uses `@rnmapbox/maps`, which requires native code — **Expo Go does not support Android**. Use a development build instead.
+
+**1. Install Android Studio**
+- Download from [developer.android.com/studio](https://developer.android.com/studio)
+- On Linux: `sudo snap install android-studio --classic` or download .deb from the site
+- During setup, install: Android SDK, Android SDK Platform, Android SDK Build-Tools, Android Emulator
+
+**2. Install JDK 17**
+- Android Studio typically bundles a JDK; Expo/React Native 2024+ expects JDK 17
+- On Linux: `sudo apt install openjdk-17-jdk` (or use Android Studio's bundled JDK)
+
+**3. Set environment variables** (add to `~/.bashrc` or `~/.zshrc`):
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk
+export PATH=$PATH:$ANDROID_HOME/emulator
+export PATH=$PATH:$ANDROID_HOME/platform-tools
+```
+On macOS, `ANDROID_HOME` is often `$HOME/Library/Android/sdk`. Path may vary; confirm in Android Studio → Settings → Android SDK.
+
+**4. Create an Android Virtual Device (AVD)**
+- Open Android Studio → Device Manager → Create Device
+- Pick a phone (e.g. Pixel 7) → Next → Download a system image (e.g. API 35) → Finish
+
+**5. Run the app**
+```bash
+cd frontend
+npx expo run:android   # First run: prebuilds + compiles. Subsequent: npm run start
+```
+
+**Android emulator networking:** The app auto-uses `10.0.2.2` (host loopback) for local services (dfx, GPS aggregator). No env overrides needed for emulator.
 
 ### Recommended VS Code Extensions
 - ESLint
@@ -319,6 +355,7 @@ LOCATION_CANISTER_ID=xxxxx-xxxxx-xxxxx
 |------|---------|-------|
 | Cursor IDE | $20 | $100 |
 | Apple Developer | $8 | $40 |
+| Google Play Developer | — | $25 (one-time) |
 | ICP Cycles | $20-100 | $200 |
 | Mapbox | $0-50 | $50 |
 | Railway | $0-5 | $25 |
@@ -343,5 +380,6 @@ Budget: $1,200-1,800 ✅
 
 ### Mapbox
 - [React Native SDK](https://github.com/rnmapbox/maps)
-- [Navigation SDK](https://docs.mapbox.com/ios/navigation/)
+- [iOS Navigation SDK](https://docs.mapbox.com/ios/navigation/)
+- [Android Navigation SDK](https://docs.mapbox.com/android/navigation/)
 - [Directions API](https://docs.mapbox.com/api/navigation/directions/)

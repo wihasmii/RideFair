@@ -289,6 +289,12 @@ actor Test {
 
 ### Pre-Release Checklist
 
+#### Cross-Platform
+- [ ] All flows tested on iOS simulator/device
+- [ ] All flows tested on Android emulator/device
+- [ ] Platform-specific UI differences reviewed (navigation bars, status bar, back gestures)
+- [ ] Push notifications work on both platforms
+
 #### Driver Flow
 - [ ] Sign up with NFID
 - [ ] Create driver profile
@@ -409,7 +415,7 @@ After implementing any feature:
 1. Does it compile? (npm run typecheck)
 2. Does it lint? (npm run lint)
 3. Do tests pass? (npm test)
-4. Does it work manually? (test on device)
+4. Does it work manually? (test on iOS + Android)
 5. Does it work in BOTH modes? (driver + rider)
 ```
 

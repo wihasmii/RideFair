@@ -81,6 +81,7 @@ Payments → Stripe
 ```bash
 npm run start          # Expo dev server
 npm run ios            # iOS simulator
+npm run android        # Android emulator (native build)
 npm run lint           # ESLint
 npm run typecheck      # TypeScript
 npm test               # Jest
