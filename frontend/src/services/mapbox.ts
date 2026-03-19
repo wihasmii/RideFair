@@ -97,3 +97,38 @@ export async function getDirections(
     durationSec: Math.round(route.duration),
   };
 }
+
+export interface DirectionsWithGeometryResult {
+  distanceKm: number;
+  durationSec: number;
+  coordinates: [number, number][]; // [lon, lat] for GeoJSON LineString
+}
+
+/**
+ * Get driving directions with route geometry for polyline display.
+ */
+export async function getDirectionsWithGeometry(
+  pickup: { lat: number; lon: number },
+  dropoff: { lat: number; lon: number }
+): Promise<DirectionsWithGeometryResult | null> {
+  const token = getToken();
+  if (!token || token.trim() === '') {
+    return null;
+  }
+
+  const coords = `${pickup.lon},${pickup.lat};${dropoff.lon},${dropoff.lat}`;
+  const url = `${MAPBOX_BASE}/directions/v5/mapbox/driving/${coords}?access_token=${token}&geometries=geojson`;
+
+  const res = await fetch(url);
+  if (!res.ok) return null;
+
+  const data = await res.json();
+  const route = data.routes?.[0];
+  if (!route?.geometry?.coordinates) return null;
+
+  return {
+    distanceKm: route.distance / 1000,
+    durationSec: Math.round(route.duration),
+    coordinates: route.geometry.coordinates as [number, number][],
+  };
+}

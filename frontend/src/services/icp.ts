@@ -211,6 +211,20 @@ const PrincipalArrayResultIDL = IDL.Variant({
   err: IDL.Text,
 });
 
+// DriverLocation record (location_canister)
+const DriverLocationIDL = IDL.Record({
+  driverId: IDL.Principal,
+  location: LocationIDL,
+  geohash: IDL.Text,
+  timestamp: IDL.Int,
+  isAvailable: IDL.Bool,
+});
+
+const DriverLocationResultIDL = IDL.Variant({
+  ok: DriverLocationIDL,
+  err: IDL.Text,
+});
+
 // IDL factory for location_canister
 const locationCanisterIDL: IDL.InterfaceFactory = ({ IDL: idl }) => {
   return idl.Service({
@@ -219,6 +233,7 @@ const locationCanisterIDL: IDL.InterfaceFactory = ({ IDL: idl }) => {
       [PrincipalArrayResultIDL],
       []
     ),
+    getDriverLocation: idl.Func([idl.Principal], [DriverLocationResultIDL], []),
   });
 };
 
@@ -232,6 +247,8 @@ const rideCanisterIDL: IDL.InterfaceFactory = ({ IDL: idl }) => {
     matchDriver: idl.Func([idl.Text, idl.Principal], [RideResultIDL], []),
     setNoDriversAvailable: idl.Func([idl.Text], [RideResultIDL], []),
     acceptRide: idl.Func([idl.Text], [RideResultIDL], []),
+    startRide: idl.Func([idl.Text], [RideResultIDL], []),
+    completeRide: idl.Func([idl.Text, idl.Float64, idl.Int], [RideResultIDL], []),
   });
 };
 
@@ -346,11 +363,22 @@ interface CanisterRide {
   duration: [] | [bigint];
 }
 
+interface CanisterDriverLocation {
+  driverId: Principal;
+  location: { lat: number; lon: number };
+  geohash: string;
+  timestamp: bigint;
+  isAvailable: boolean;
+}
+
 interface LocationCanisterActor {
   findNearestDriver: (
     pickup: { lat: number; lon: number },
     candidateDriverIds: Principal[]
   ) => Promise<{ ok: Principal[] } | { err: string }>;
+  getDriverLocation: (
+    driverId: Principal
+  ) => Promise<{ ok: CanisterDriverLocation } | { err: string }>;
 }
 
 interface RideCanisterActor {
@@ -366,6 +394,12 @@ interface RideCanisterActor {
   matchDriver: (rideId: string, driverId: Principal) => Promise<CanisterResult<CanisterRide>>;
   setNoDriversAvailable: (rideId: string) => Promise<CanisterResult<CanisterRide>>;
   acceptRide: (rideId: string) => Promise<CanisterResult<CanisterRide>>;
+  startRide: (rideId: string) => Promise<CanisterResult<CanisterRide>>;
+  completeRide: (
+    rideId: string,
+    distanceKm: number,
+    durationSec: number
+  ) => Promise<CanisterResult<CanisterRide>>;
 }
 
 // ============================================================================
@@ -914,6 +948,30 @@ export async function findNearestDriver(
 }
 
 /**
+ * Get a driver's last known location from the location canister.
+ * Returns null if driver not found or not authenticated.
+ */
+export async function getDriverLocation(driverId: string): Promise<{
+  lat: number;
+  lon: number;
+} | null> {
+  const actor = await getLocationCanisterActor();
+  if (!actor) {
+    return null;
+  }
+
+  const result = await actor.getDriverLocation(Principal.fromText(driverId));
+  if ('err' in result) {
+    return null;
+  }
+
+  return {
+    lat: result.ok.location.lat,
+    lon: result.ok.location.lon,
+  };
+}
+
+/**
  * Match a driver to a ride. Called by orchestrator after findNearestDriver.
  */
 export async function matchDriver(rideId: string, driverId: string): Promise<Ride> {
@@ -939,6 +997,41 @@ export async function acceptRide(rideId: string): Promise<Ride> {
 
   const result = await actor.acceptRide(rideId);
   const canisterRide = unwrapResult(result, 'Accept ride');
+
+  return parseCanisterRide(canisterRide);
+}
+
+/**
+ * Driver picks up passenger. Transitions ride from #driverEnRoute to #inProgress.
+ */
+export async function startRide(rideId: string): Promise<Ride> {
+  const actor = await getRideCanisterActor();
+  if (!actor) {
+    throw new Error('Not authenticated');
+  }
+
+  const result = await actor.startRide(rideId);
+  const canisterRide = unwrapResult(result, 'Start ride');
+
+  return parseCanisterRide(canisterRide);
+}
+
+/**
+ * Driver completes ride at dropoff. Transitions ride to #completed.
+ * Uses Mapbox Directions API for distance/duration if not provided.
+ */
+export async function completeRide(
+  rideId: string,
+  distanceKm: number,
+  durationSec: number
+): Promise<Ride> {
+  const actor = await getRideCanisterActor();
+  if (!actor) {
+    throw new Error('Not authenticated');
+  }
+
+  const result = await actor.completeRide(rideId, distanceKm, durationSec);
+  const canisterRide = unwrapResult(result, 'Complete ride');
 
   return parseCanisterRide(canisterRide);
 }

@@ -1,9 +1,8 @@
 /**
- * Map Component
+ * Map Component — Default fallback
  *
- * Phase A: Placeholder that shows user location.
- * Mapbox MapView requires `expo prebuild` + dev build (not Expo Go).
- * On native dev build: can swap to Mapbox MapView in a follow-up.
+ * Used when no platform-specific file matches. Map.native.tsx and Map.web.tsx
+ * override for iOS/Android and web respectively.
  */
 
 import React from 'react';
@@ -13,13 +12,9 @@ import { RIDER_BLUE } from '../../theme/colors';
 import type { Coordinates } from '../../services/location';
 
 export interface MapProps {
-  /** Center of the map (camera position) */
   center: Coordinates;
-  /** User's current location — for now shown as badge */
   userLocation?: Coordinates | null;
-  /** Accent color for location dot (default: RIDER_BLUE) */
   accentColor?: string;
-  /** Optional style override */
   style?: object;
 }
 

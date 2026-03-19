@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
 
+import { initMapbox } from '@/utils/initMapbox';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthStack } from './src/navigation/AuthStack';
 import { OnboardingScreen } from './src/screens/shared/OnboardingScreen';
@@ -19,6 +20,17 @@ export default function App(): React.JSX.Element {
   const logout = useAuthStore(s => s.logout);
   const mode = useAppModeStore(state => state.mode);
   const toggleMode = useAppModeStore(state => state.toggleMode);
+
+  // Initialize Mapbox access token (native only; web skips to avoid mapbox-gl.css bundling)
+  useEffect(() => {
+    const token =
+      typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_MAPBOX_TOKEN
+        ? process.env.EXPO_PUBLIC_MAPBOX_TOKEN
+        : '';
+    if (token) {
+      initMapbox(token);
+    }
+  }, []);
 
   // Initialize auth on app start - checks for existing valid session
   useEffect(() => {
@@ -100,7 +112,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-    loadingContainer: {
+  loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',

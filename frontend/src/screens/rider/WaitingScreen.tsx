@@ -1,20 +1,80 @@
 /**
  * Waiting screen — shown after passenger confirms ride request.
  * Polls ride state every 2–3 seconds. Handles requested, matched,
- * noDriversAvailable, and cancelled states.
+ * noDriversAvailable, cancelled. For driverEnRoute/inProgress shows live tracking map.
  */
 
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { TrackingMap } from '../../components/common/TrackingMap';
+import { getDriverLocation } from '../../services/icp';
+import { getDirectionsWithGeometry } from '../../services/mapbox';
 import { useRideStore } from '../../store/useRideStore';
+import type { Ride } from '../../types';
 import { RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
 import type { RiderStackParamList } from '../../navigation/RiderStack';
 
 const POLL_INTERVAL_MS = 2500;
+const DRIVER_LOCATION_POLL_MS = 5000;
 
 type Props = NativeStackScreenProps<RiderStackParamList, 'Waiting'>;
+
+/** Live map with driver location and route for driverEnRoute/inProgress */
+function LiveTrackingView({ ride }: { ride: Ride }): React.JSX.Element {
+  const [driverLocation, setDriverLocation] = useState<{
+    lat: number;
+    lon: number;
+  } | null>(null);
+  const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
+
+  useEffect(() => {
+    if (!ride.driverId) return;
+
+    const poll = async () => {
+      const loc = await getDriverLocation(ride.driverId!);
+      setDriverLocation(loc);
+    };
+
+    poll();
+    const interval = setInterval(poll, DRIVER_LOCATION_POLL_MS);
+    return () => clearInterval(interval);
+  }, [ride.driverId]);
+
+  useEffect(() => {
+    const fetchRoute = async () => {
+      const result = await getDirectionsWithGeometry(
+        { lat: ride.pickup.lat, lon: ride.pickup.lon },
+        { lat: ride.dropoff.lat, lon: ride.dropoff.lon }
+      );
+      setRouteCoordinates(result?.coordinates ?? []);
+    };
+
+    fetchRoute();
+  }, [ride.pickup.lat, ride.pickup.lon, ride.dropoff.lat, ride.dropoff.lon]);
+
+  const status =
+    ride.state === 'driverEnRoute' ? 'Your driver is on the way.' : 'Your ride has started.';
+
+  return (
+    <View style={styles.trackingContainer}>
+      <View style={styles.trackingMap}>
+        <TrackingMap
+          driverLocation={driverLocation}
+          pickup={{ lat: ride.pickup.lat, lon: ride.pickup.lon }}
+          dropoff={{ lat: ride.dropoff.lat, lon: ride.dropoff.lon }}
+          routeCoordinates={routeCoordinates}
+        />
+      </View>
+      <View style={styles.trackingCard}>
+        <Text style={styles.trackingTitle}>Ride in progress</Text>
+        <Text style={styles.trackingSubtitle}>{status}</Text>
+        <Text style={styles.fareText}>Estimated fare: ${ride.estimatedFare.total.toFixed(2)}</Text>
+      </View>
+    </View>
+  );
+}
 
 export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
   const { rideId } = route.params;
@@ -117,16 +177,7 @@ export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
 
     case 'driverEnRoute':
     case 'inProgress':
-      return (
-        <View style={styles.container}>
-          <Text style={styles.title}>Ride in progress</Text>
-          <Text style={styles.subtitle}>
-            {ride.state === 'driverEnRoute'
-              ? 'Your driver is on the way.'
-              : 'Your ride has started.'}
-          </Text>
-        </View>
-      );
+      return <LiveTrackingView ride={ride} />;
 
     case 'completed':
       return (
@@ -207,5 +258,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: RIDER_BLUE,
+  },
+  trackingContainer: {
+    flex: 1,
+    width: '100%',
+  },
+  trackingMap: {
+    flex: 1,
+    minHeight: 250,
+  },
+  trackingCard: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  trackingTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: TEXT_PRIMARY,
+    marginBottom: 4,
+  },
+  trackingSubtitle: {
+    fontSize: 14,
+    color: '#616161',
+    marginBottom: 8,
   },
 });
