@@ -10,7 +10,9 @@ import create from 'zustand';
 import {
   acceptRide as icpAcceptRide,
   cancelRide as icpCancelRide,
+  completeRide as icpCompleteRide,
   getMyRides,
+  startRide as icpStartRide,
 } from '../services/icp';
 import type { Ride } from '../types';
 
@@ -25,6 +27,8 @@ interface DriverRidesState {
 
   isAccepting: boolean;
   isDeclining: boolean;
+  isStartingRide: boolean;
+  isCompletingRide: boolean;
   error: string | null;
 
   /** Start polling when driver is online. Call with principal to filter. */
@@ -38,6 +42,12 @@ interface DriverRidesState {
 
   /** Decline the incoming ride (cancels) */
   declineRide: (rideId: string, reason?: string) => Promise<Ride | null>;
+
+  /** Start ride when passenger is picked up */
+  startRide: (rideId: string) => Promise<Ride | null>;
+
+  /** Complete ride at dropoff */
+  completeRide: (rideId: string, distanceKm: number, durationSec: number) => Promise<Ride | null>;
 
   /** Refresh rides manually */
   refreshRides: (principal: string) => Promise<void>;
@@ -53,6 +63,8 @@ export const useDriverRidesStore = create<DriverRidesState>((set, get) => ({
   activeRide: null,
   isAccepting: false,
   isDeclining: false,
+  isStartingRide: false,
+  isCompletingRide: false,
   error: null,
 
   startPolling: (principal: string) => {
@@ -126,6 +138,42 @@ export const useDriverRidesStore = create<DriverRidesState>((set, get) => ({
     }
   },
 
+  startRide: async (rideId: string) => {
+    set({ isStartingRide: true, error: null });
+
+    try {
+      const ride = await icpStartRide(rideId);
+      set({
+        activeRide: ride,
+        isStartingRide: false,
+        error: null,
+      });
+      return ride;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to start ride';
+      set({ isStartingRide: false, error: message });
+      return null;
+    }
+  },
+
+  completeRide: async (rideId: string, distanceKm: number, durationSec: number) => {
+    set({ isCompletingRide: true, error: null });
+
+    try {
+      const ride = await icpCompleteRide(rideId, distanceKm, durationSec);
+      set({
+        activeRide: null,
+        isCompletingRide: false,
+        error: null,
+      });
+      return ride;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to complete ride';
+      set({ isCompletingRide: false, error: message });
+      return null;
+    }
+  },
+
   clearError: () => set({ error: null }),
   reset: () =>
     set({
@@ -133,6 +181,8 @@ export const useDriverRidesStore = create<DriverRidesState>((set, get) => ({
       activeRide: null,
       isAccepting: false,
       isDeclining: false,
+      isStartingRide: false,
+      isCompletingRide: false,
       error: null,
     }),
 }));

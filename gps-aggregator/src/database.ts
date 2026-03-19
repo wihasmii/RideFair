@@ -134,6 +134,38 @@ export async function getAvailableDriversForSync(
 }
 
 /**
+ * Get a single driver's current location by ID.
+ *
+ * Returns null if the driver doesn't exist or their last ping is older than
+ * staleTTLSeconds. No is_available filter — during an active ride the driver
+ * is marked unavailable for new matching but still pings location.
+ *
+ * Used by GET /drivers/:driverId/location for rider live tracking.
+ */
+export async function getDriverLocation(
+  driverId: string,
+  staleTTLSeconds: number
+): Promise<DriverLocation | null> {
+  const result = await pool.query(
+    `SELECT driver_id, lat, lon, geohash, is_available, updated_at
+     FROM driver_locations
+     WHERE driver_id = $1
+       AND updated_at > NOW() - INTERVAL '1 second' * $2`,
+    [driverId, staleTTLSeconds]
+  );
+  if (result.rows.length === 0) return null;
+  const row = result.rows[0];
+  return {
+    driverId: row.driver_id,
+    lat: row.lat,
+    lon: row.lon,
+    geohash: row.geohash,
+    isAvailable: row.is_available,
+    updatedAt: row.updated_at,
+  };
+}
+
+/**
  * Mark a driver as offline (unavailable). Called on WebSocket disconnect.
  */
 export async function setDriverOffline(driverId: string): Promise<void> {

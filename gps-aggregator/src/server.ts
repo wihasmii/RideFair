@@ -18,6 +18,7 @@ import express, { Request, Response } from 'express';
 import {
   testConnection,
   findNearbyDrivers,
+  getDriverLocation,
   getAvailableDriversForSync,
   cleanupStaleLocations,
   closePool,
@@ -91,6 +92,37 @@ app.get('/drivers/nearby', async (req: Request, res: Response) => {
     res.json({ drivers, count: drivers.length });
   } catch (error) {
     console.error('[HTTP] Error finding nearby drivers:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /drivers/:driverId/location
+ *
+ * Returns the current GPS position of a specific driver.
+ * Used by riders to poll their matched driver's position for live tracking.
+ *
+ * Returns 404 if the driver has no recent ping (offline or signal lost).
+ * The staleness threshold is the same STALE_TTL_SECONDS used for matching,
+ * so a stale driver here is also stale from the matcher's perspective.
+ */
+app.get('/drivers/:driverId/location', async (req: Request, res: Response) => {
+  const { driverId } = req.params;
+
+  if (!driverId || driverId.trim().length === 0) {
+    res.status(400).json({ error: 'Missing driverId' });
+    return;
+  }
+
+  try {
+    const location = await getDriverLocation(driverId.trim(), STALE_TTL_SECONDS);
+    if (!location) {
+      res.status(404).json({ error: 'Driver location not found or signal lost' });
+      return;
+    }
+    res.json({ driverId: location.driverId, lat: location.lat, lon: location.lon, updatedAt: location.updatedAt });
+  } catch (error) {
+    console.error('[HTTP] Error fetching driver location:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
