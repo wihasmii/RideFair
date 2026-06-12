@@ -3,11 +3,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RiderHomeScreen } from '../screens/rider/RiderHomeScreen';
 import { RequestScreen } from '../screens/rider/RequestScreen';
 import { WaitingScreen } from '../screens/rider/WaitingScreen';
+import { ReceiptScreen } from '../screens/shared/ReceiptScreen';
 
 export type RiderStackParamList = {
   RiderHome: undefined;
   Request: undefined;
   Waiting: { rideId: string };
+  Receipt: { rideId: string };
 };
 
 const Stack = createNativeStackNavigator<RiderStackParamList>();
@@ -25,6 +27,7 @@ export function RiderStack(): React.JSX.Element {
       <Stack.Screen name="RiderHome" component={RiderHomeScreen} />
       <Stack.Screen name="Request" component={RequestScreen} />
       <Stack.Screen name="Waiting" component={WaitingScreen} />
+      <Stack.Screen name="Receipt" component={ReceiptScreen} />
     </Stack.Navigator>
   );
 }

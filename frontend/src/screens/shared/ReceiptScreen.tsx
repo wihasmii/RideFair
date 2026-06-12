@@ -1,0 +1,269 @@
+/**
+ * Transparent ride receipt — shown to both rider and driver after completion.
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { FareBreakdownCard } from '../../components/common/FareBreakdownCard';
+import { getPaymentByRideId, getRide } from '../../services/icp';
+import { useAppModeStore } from '../../store/useAppModeStore';
+import { DRIVER_GREEN, RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
+import type { PaymentRecord, Ride } from '../../types';
+
+type ReceiptStackParams = {
+  Receipt: { rideId: string };
+};
+
+type Props = NativeStackScreenProps<ReceiptStackParams, 'Receipt'>;
+
+function formatAddress(loc: { address?: string; lat: number; lon: number }): string {
+  if (loc.address) return loc.address;
+  return `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`;
+}
+
+function formatDate(ms: number | undefined): string {
+  if (ms === undefined) return '—';
+  return new Date(ms).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
+  const { rideId } = route.params;
+  const mode = useAppModeStore(s => s.mode);
+  const accent = mode === 'driver' ? DRIVER_GREEN : RIDER_BLUE;
+
+  const [ride, setRide] = useState<Ride | null>(null);
+  const [payment, setPayment] = useState<PaymentRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadReceipt = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [rideData, paymentData] = await Promise.all([
+        getRide(rideId),
+        getPaymentByRideId(rideId),
+      ]);
+      if (!rideData) {
+        setError('Ride not found');
+        return;
+      }
+      setRide(rideData);
+      setPayment(paymentData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load receipt');
+    } finally {
+      setLoading(false);
+    }
+  }, [rideId]);
+
+  useEffect(() => {
+    loadReceipt();
+  }, [loadReceipt]);
+
+  const handleDone = (): void => {
+    navigation.popToTop();
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.centered}>
+        <ActivityIndicator size="large" color={accent} />
+        <Text style={styles.loadingText}>Loading receipt...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !ride) {
+    return (
+      <SafeAreaView style={styles.centered}>
+        <Text style={styles.errorText}>{error ?? 'Receipt unavailable'}</Text>
+        <TouchableOpacity
+          style={[styles.doneButton, { backgroundColor: accent }]}
+          onPress={handleDone}
+        >
+          <Text style={styles.doneButtonText}>Back to home</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const fare = ride.actualFare ?? ride.estimatedFare;
+  const isVerified = payment?.status === 'captured' && payment.blockchainProof !== undefined;
+  const paymentFailed = payment?.status === 'failed';
+
+  return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Text style={[styles.title, { color: accent }]}>Ride receipt</Text>
+
+        <View style={styles.routeCard}>
+          <Text style={styles.routeLabel}>From</Text>
+          <Text style={styles.routeValue}>{formatAddress(ride.pickup)}</Text>
+          <Text style={[styles.routeLabel, styles.routeLabelSpaced]}>To</Text>
+          <Text style={styles.routeValue}>{formatAddress(ride.dropoff)}</Text>
+          <Text style={styles.completedAt}>Completed {formatDate(ride.completedAt)}</Text>
+        </View>
+
+        {paymentFailed && (
+          <View style={styles.warningBanner}>
+            <Text style={styles.warningText}>
+              Payment could not be processed. Our team will follow up if needed.
+            </Text>
+          </View>
+        )}
+
+        <FareBreakdownCard
+          fare={fare}
+          mode={mode}
+          distanceKm={ride.distance}
+          durationSec={ride.duration}
+        />
+
+        <View style={styles.metaCard}>
+          <Text style={styles.metaLabel}>Ride ID</Text>
+          <Text style={styles.metaValue}>{ride.id}</Text>
+
+          {isVerified && payment.blockchainProof && (
+            <>
+              <Text style={[styles.metaLabel, styles.metaLabelSpaced]}>Receipt verified</Text>
+              <Text style={styles.proofValue} numberOfLines={1} ellipsizeMode="middle">
+                {payment.blockchainProof}
+              </Text>
+            </>
+          )}
+
+          {payment?.status === 'captured' && <Text style={styles.statusOk}>Payment complete</Text>}
+        </View>
+
+        <TouchableOpacity
+          style={[styles.doneButton, { backgroundColor: accent }]}
+          onPress={handleDone}
+        >
+          <Text style={styles.doneButtonText}>Done</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F5F5F5',
+  },
+  centered: {
+    flex: 1,
+    backgroundColor: '#F5F5F5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    marginBottom: 16,
+  },
+  routeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  routeLabel: {
+    fontSize: 12,
+    color: '#757575',
+    marginBottom: 2,
+  },
+  routeLabelSpaced: {
+    marginTop: 10,
+  },
+  routeValue: {
+    fontSize: 14,
+    color: TEXT_PRIMARY,
+  },
+  completedAt: {
+    fontSize: 12,
+    color: '#757575',
+    marginTop: 12,
+  },
+  warningBanner: {
+    backgroundColor: '#FFF3E0',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 12,
+  },
+  warningText: {
+    fontSize: 13,
+    color: '#E65100',
+  },
+  metaCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  metaLabel: {
+    fontSize: 12,
+    color: '#757575',
+    marginBottom: 4,
+  },
+  metaLabelSpaced: {
+    marginTop: 12,
+  },
+  metaValue: {
+    fontSize: 13,
+    color: TEXT_PRIMARY,
+    fontFamily: 'monospace',
+  },
+  proofValue: {
+    fontSize: 12,
+    color: '#616161',
+    fontFamily: 'monospace',
+  },
+  statusOk: {
+    fontSize: 13,
+    color: '#2E7D32',
+    fontWeight: '600',
+    marginTop: 12,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#616161',
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#C62828',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  doneButton: {
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  doneButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+});
