@@ -285,6 +285,16 @@ actor Test {
 
 ---
 
+## Canister smoke tests (dfx)
+
+Manual **`dfx canister call`** procedures for **`ride_canister`** ↔ **`payment_canister`** live in:
+
+**[`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)**
+
+Run after canister changes or `dfx start --clean`. Covers payment gate, capture, release, and over-hold failure.
+
+---
+
 ## Manual Testing Checklists
 
 ### Pre-Release Checklist

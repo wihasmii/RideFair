@@ -6,7 +6,7 @@
 **Goal:** Decentralized rideshare platform reducing driver take rates from 40-65% to 10-20%, with radical transparency through on-chain receipts  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe  
 **Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build)  
-**Current Phase:** Phase 2 — Core Features (Apr-May 2026)
+**Current Phase:** Phase 3 — Polish & Testing (Jun-Jul 2026)
 **Timeline:** 5 months  
 **Budget:** $1,200-1,800
 
@@ -59,80 +59,55 @@ Does this plan look right?
 | `agent_docs/product_requirements.md` | Feature details, acceptance criteria |
 | `agent_docs/testing.md` | Writing tests, verification steps |
 | `agent_docs/canister_reference.md` | ICP canister APIs, Motoko patterns |
+| `agent_docs/spike_in_app_navigation.md` | In-app Mapbox Navigation spike (planned; assess Fleetbase vs external maps) |
+| `agent_docs/post_mvp_backlog.md` | Post-MVP ideas; load only when planning beyond closed beta |
 
 ---
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-04
-**Working On:** Phase 2 - Core Features
-**Recently Completed:**
-- Set up DFX (v0.30.2)
-- Created canister project structure (`cabfair-canisters/`)
-- Built and deployed `user_canister` with createUser, getUser, toggleDriverMode
-- Built and deployed `driver_canister` with createDriverProfile, setOnlineStatus, updateBackgroundCheck
-- Shared types in `types.mo` (UserRole, Vehicle, BackgroundCheckStatus, DriverProfile)
-- Inter-canister call: user_canister → driver_canister for approval check
-- Created React Native app with Expo (blank TypeScript) in `frontend/`
-- Set up frontend folder structure: `src/screens/{rider,driver,shared}`, `src/components/common`, `src/store`, `src/services`, `src/types`, `src/theme`
-- Added shared types (`src/types/index.ts`): AppMode, User, Ride, Location, FareBreakdown, etc.
-- Implemented Zustand app-mode store (`src/store/useAppModeStore.ts`) with persist (AsyncStorage), Rider/Driver toggle
-- Added theme colors (`src/theme/colors.ts`): RIDER_BLUE, DRIVER_GREEN
-- Wired App.tsx: SafeAreaProvider, mode banner, CabFair title, mode toggle button (persists across reloads)
-- Web dev working: react-dom, react-native-web, @expo/metro-runtime, react-native-safe-area-context; Zustand 3.x for web compatibility; Babel plugin to replace `import.meta.env` in deps; babel-preset-expo installed
-- Added React Navigation: @react-navigation/native, native-stack, react-native-screens, react-native-gesture-handler; AppNavigator switches RiderStack/DriverStack by mode; RiderHomeScreen ("Where to?") and DriverHomeScreen ("Go Online") placeholders; gesture-handler in index.ts
-- **NFID Authentication integrated:**
-  - Installed @dfinity/identity, @dfinity/agent, @dfinity/principal, expo-web-browser, expo-linking, expo-secure-store
-  - Configured deep linking (cabfair:// scheme) in app.json
-  - Created auth service (`src/services/auth.ts`) with browser-based NFID flow: generates Ed25519 session key stored in SecureStore, opens NFID in system browser, receives DelegationChain via deep link, creates DelegationIdentity for authenticated canister calls
-  - Updated useAuthStore with async login/logout, session initialization, principal storage
-  - Simplified LoginScreen to single "Sign in with Email" button (no crypto jargon per CLAUDE.md)
-  - Removed SignupScreen (NFID handles account creation)
-  - App.tsx initializes auth on startup, shows loading state while checking existing session
-- **Auth connected to user_canister:**
-  - Created ICP service layer (`src/services/icp.ts`) with HttpAgent, Actor creation, typed methods for fetchUser, createUser, updateUser, toggleDriverMode
-  - IDL definitions matching Motoko types (UserRole variant, User record, Result type)
-  - Updated useAuthStore: after login, fetches user from canister; if not found, sets `needsOnboarding: true`
-  - Created OnboardingScreen (`src/screens/shared/OnboardingScreen.tsx`) to collect name, email, phone
-  - App.tsx shows OnboardingScreen for authenticated users without a profile
-  - **Note:** Update `CANISTER_IDS.user_canister` in `src/services/icp.ts` after deploying canisters locally
-- Pre-commit hooks: ESLint v9 (flat config), Prettier, Husky, lint-staged; scripts: lint, lint:fix, format, typecheck; pre-commit runs typecheck + lint-staged (ESLint auto-fix + Prettier on staged files); git hooks configured at `.husky/pre-commit`
-- **End-to-end flow tested:** Fixed loading guard race condition in App.tsx (isLoading alone, not isLoading && !isAuthenticated); batched state updates in initialize() to prevent home screen flash; verified dfx replica + canister connectivity
-- **GPS aggregator built** (`gps-aggregator/`):
-  - Node.js + Express + WebSocket server on port 3001
-  - PostgreSQL storage with geohash spatial indexing (ngeohash, precision 6)
-  - WebSocket protocol: drivers send location pings every ~10s, auto-offline on disconnect
-  - REST endpoint `GET /drivers/nearby?lat=&lon=` for finding available drivers
-  - 30s stale TTL with periodic cleanup
-  - Ready for Railway.app deployment
-- **location_canister built** (`cabfair-canisters/src/location_canister/`):
-  - Stores driver location snapshots synced from GPS aggregator (on-chain transparency)
-  - Accepts pre-computed geohash from aggregator (no redundant on-chain geohash logic)
-  - `findNearestDriver(request, candidateDriverIds)` — aggregator passes pre-filtered candidate list, canister verifies availability/staleness and sorts by haversine distance
-  - `updateDriverLocation`, `removeDriver`, `getDriverLocation`, `getAvailableDriverCount`, `status`
-  - Added shared types to `types.mo`: Geohash, DriverLocation
-  - 60s stale threshold (accounts for aggregator→canister sync latency)
-  - All canisters (user, driver, location) compile cleanly
-- **ride_canister built** (`cabfair-canisters/src/ride_canister/`):
-  - Full ride state machine: `#requested` → `#matched` → `#driverEnRoute` → `#inProgress` → `#completed` (+ `#cancelled`, `#noDriversAvailable`)
-  - Fare calculation from Mapbox road distance/duration (not straight-line): base $3 + $2.50/mi + $0.30/min, with 8% tax, $1 insurance, 10% platform fee
-  - `requestRide` (passenger), `matchDriver`/`setNoDriversAvailable` (orchestrator), `acceptRide`/`startRide`/`completeRide` (assigned driver), `cancelRide` (either party)
-  - `getRide`, `getMyRides` query methods
-  - Record updates use Motoko `with` syntax for cleaner state transitions
-  - Caller validation: driver-only methods verify `msg.caller == ride.driverId`
-  - Added shared types to `types.mo`: RideState, Ride
-  - TODO: Restrict `getRide` to ride participants only; add `UserId → [rideId]` secondary index for `getMyRides` efficiency
-  - All canisters (user, driver, location, ride) compile cleanly
-- **Passenger home screen Phase B:** Mapbox service (geocoding + directions); useRideStore; fare calculation (matches ride_canister); DestinationSearch with autocomplete; FareEstimateCard; RequestScreen (confirmation); full flow: search destination → fare estimate → Request Ride → Confirm. Requires EXPO_PUBLIC_MAPBOX_TOKEN in .env
-- **Driver home screen:** driver_canister added to ICP service (`src/services/icp.ts`): fetchDriverProfile, setDriverOnlineStatus; useDriverStore (`src/store/useDriverStore.ts`) with fetchDriverProfile, setOnlineStatus, reset; DriverHomeScreen (`src/screens/driver/DriverHomeScreen.tsx`) with map placeholder, location fetch, Go Online toggle, approval states (no profile → Apply to Drive; pending → Pending Approval; rejected → Not Approved; approved → Switch); Map component (`src/components/common/Map.tsx`) optional accentColor prop for driver green dot; useAuthStore resets useDriverStore on logout
-- **C1 — Driver GPS to aggregator:** Created `src/services/gpsAggregator.ts` WebSocket client; when driver is online, connects to `ws://127.0.0.1:3001` (iOS) or `ws://10.0.2.2:3001` (Android emulator) via `getLocalHost()`, or `EXPO_PUBLIC_GPS_AGGREGATOR_WS_URL`; sends `{ type: "location", driverId, lat, lon }` every ~10s via `getCurrentPosition`; on offline sends `{ type: "offline", driverId }` and disconnects; wired into DriverHomeScreen via useEffect when `driverProfile.isOnline` and `principal` are set
-- **C2 — Aggregator syncs to location_canister:** GPS aggregator syncs driver locations to ICP every 15s; calls `removeDriver` on offline/disconnect. **Security:** (1) Only aggregator principal can call updateDriverLocation/removeDriver; (2) driverId validated via driver_canister.getDriverProfile (must be approved); (3) geohash format validated (base32, 5–12 chars); (4) rate limit 5s per driver. New `gps-aggregator/src/locationCanister.ts` with Ed25519 identity; `setAggregatorPrincipal` one-time setup; env: `LOCATION_CANISTER_ID`, `ICP_REPLICA_URL`, `AGGREGATOR_IDENTITY_PATH`
-- **B1 — Frontend-driven matching orchestrator:** After requestRide, frontend calls `orchestrator.runMatching(rideId, pickup)`: GET gps-aggregator/drivers/nearby → location_canister.findNearestDriver → ride_canister.matchDriver (or setNoDriversAvailable). New `src/services/orchestrator.ts`; location_canister + matchDriver/setNoDriversAvailable in ICP service; dev proxy forwards /gps/* to aggregator. **Future (B2):** Backend orchestrator for retries, 30s driver timeout, push-based notification — see agent_docs for migration notes.
-- **D — Ride acceptance flow (driver):** D1: acceptRide in ICP service; D2: useDriverRidesStore polls getMyRides every 2.5s when online, filters #matched for this driver; D3: IncomingRideCard (pickup, dropoff, fare, Accept/Decline); D4: DriverStack has DriverEnRouteScreen, navigate on accept; DriverHomeScreen shows IncomingRideCard overlay when incoming ride; DriverEnRouteScreen placeholder for active ride (Phase 2: navigation + completion)
-- **Android support:** `getLocalHost()` utility for emulator (10.0.2.2); `usesCleartextTraffic` in app.json; Android Studio setup in tech_stack.md
+**Last Updated:** 2026-06-03  
+**Working On:** Phase 3 — polish & closed-beta prep (core ride + mock payments verified end-to-end locally)
 
-**Blocked By:** None
-**Next Up:** Phase 2 polish — navigation to pickup/dropoff, ride completion, live tracking
+### End-to-end ride loop (verified locally, web)
+
+Full flow smoke-tested: **request → authorize payment → match → accept → start → complete → receipt** (rider and driver). Payment gates matching; capture runs inside `completeRide`; both parties see **`ReceiptScreen`** with fare breakdown and on-chain proof.
+
+- **Rider:** `RequestScreen` → `authorizeMockPayment` → `WaitingScreen` (tracking) → `ReceiptScreen` on `#completed`
+- **Driver:** accept → `DriverEnRouteScreen` → complete → `ReceiptScreen`
+- **CLI / canister checks:** `cabfair-canisters/docs/smoke_tests.md` (Tests A–B passed)
+
+### Payments & receipts (Phase 3a–3b — done)
+
+- **`payment_canister`:** Rail-agnostic mock settlement — `authorizePayment` (20% buffer), `verifyAuthorization`, `capturePayment`, `releasePayment`, `getPayment*`, SHA256 receipt proof on capture. Stripe / ICP ledger rails stubbed (`#stripe`, `#icpLedger` return not enabled).
+- **`ride_canister`:** Match/start gated on `#authorized` payment; capture inside `completeRide` (ride completes even if capture → `#failed`); release on cancel / no drivers. **`getRide`** participant-only; **`getMyRides`** indexed by user.
+- **Frontend:** `services/payment.ts`, payment actor in `icp.ts`; **`FareBreakdownCard`**, **`ReceiptScreen`** in both stacks.
+
+### Active ride, navigation, and tracking
+
+- **Driver — `DriverEnRouteScreen`:** Card UI for pickup/dropoff and fare; **Navigate to pickup / Navigate to dropoff** opens the **system map app** (`src/utils/maps.ts`); **`startRide`** / **`completeRide`** wired via `useDriverRidesStore` + `icp.ts` (Mapbox directions supply distance/duration on complete). Proximity prompts (~50 m) with cooldown before start/complete. **No embedded map** on this screen yet.
+- **Rider — `WaitingScreen`:** For `#driverEnRoute` / `#inProgress`, **`LiveTrackingView`** polls **`getDriverLocation`**, fetches route geometry (`getDirectionsWithGeometry`), renders **`TrackingMap`** (native: Mapbox; web: placeholder).
+- **Maps / bundling:** Platform-specific **`Map.native.tsx` / `Map.web.tsx`**, **`TrackingMap.*`**, **`initMapbox.*`** so web does not pull `@rnmapbox/maps` / `mapbox-gl.css`. **`initMapbox`** from App startup. **`tsconfig`** `baseUrl` + **`@/*`** → `./src/*` for imports.
+- **In-app turn-by-turn:** **`@fleetbase/react-native-mapbox-navigation`** is in **`package.json`** but **not integrated**; current approach is **Option C** (external maps). Remove or wire in a later spike.
+
+### Canisters and backend
+
+- **Canister set:** `user_canister`, `driver_canister`, `location_canister`, `ride_canister`, **`payment_canister`** (no longer a stub). Shared **`types.mo`**; inter-canister: user → driver approval; ride → payment authorize/capture/release; **`payment_canister`** hardcodes local **`ride_canister_id`** — re-sync after `dfx start --clean` (see Local Dev Checklist).
+- **GPS aggregator** (`gps-aggregator/`) — Express + WebSocket :3001, PostgreSQL + geohash, **`GET /drivers/nearby`**, sync to **`location_canister`**. **Railway PostgreSQL** deferred until closed-beta hosting.
+- **Matching (B1)** — **`orchestrator.runMatching`**: nearby → **`findNearestDriver`** → **`matchDriver`** / **`setNoDriversAvailable`**; dev proxy **`/gps/*`**. **B2** (backend orchestrator) still future.
+- **Tooling** — ESLint 9, Prettier, Husky, lint-staged; pre-commit typecheck + lint-staged. **`getLocalHost()`** for Android emulator; **`usesCleartextTraffic`** in app.json.
+
+### Foundation (summary)
+
+- **DFX** (v0.30.2), **`cabfair-canisters/`**
+- **Frontend** — Expo app in **`frontend/`**; Zustand stores; React Navigation (RiderStack / DriverStack); theme (**`RIDER_BLUE`**, **`DRIVER_GREEN`**); **`App.tsx`** mode banner + auth gating + onboarding.
+- **NFID** — **`src/services/auth.ts`**, **`useAuthStore`**, LoginScreen “Sign in with Email”, deep link **`cabfair://`**; **`icp.ts`** actors for users, drivers, rides, location, **payments**. Update **`CANISTER_IDS`** in **`icp.ts`** after local deploy.
+- **Passenger flow** — Rider home → RequestScreen → authorize + match → WaitingScreen → ReceiptScreen.
+- **Driver flow** — DriverHomeScreen: Go Online, IncomingRideCard → DriverEnRouteScreen → ReceiptScreen.
+
+**Blocked By:** None  
+
+**Next Up:** Phase 3 remaining — optional receipt polish (share, ride history UI); **Stripe Connect** rail (`#stripe`); Checkr, Firebase push, TestFlight / Play Internal Testing, beta testers. **Defer** Railway Postgres + hosted aggregator until closed-beta scheduling. Optional: restrict **`matchDriver`** / **`setNoDriversAvailable`** to orchestrator principal; in-app turn-by-turn spike (`agent_docs/spike_in_app_navigation.md`).
 
 ---
 
@@ -159,15 +134,14 @@ Does this plan look right?
 - [x] Build ride_canister (state machine, fare calculation)
 - [x] Implement passenger home screen ("Where to?")
 - [x] Implement driver home screen (Go Online toggle)
-- [ ] Integrate Mapbox Navigation SDK
 - [x] Build ride request flow (passenger side)
 - [x] Build ride acceptance flow (driver side)
-- [ ] Implement live tracking (both sides)
-- [ ] Build navigation screens (pickup → dropoff)
+- [x] Active ride UX: rider live tracking (WaitingScreen + TrackingMap + `getDriverLocation`); driver en-route screen (system-map navigation, `startRide` / `completeRide`, proximity prompts)
+- [ ] In-app turn-by-turn navigation (optional — `@fleetbase/react-native-mapbox-navigation` in package.json but not wired; external maps today)
 
 ### Phase 3: Polish & Testing (Weeks 13-20) — Jun-Jul 2026
-- [ ] Build payment_canister (mock payments, blockchain proofs)
-- [ ] Build receipt screen (transparent breakdown)
+- [x] Build payment_canister (mock payments, blockchain proofs)
+- [x] Build receipt screen (transparent breakdown)
 - [ ] Integrate Checkr API (background checks)
 - [ ] Add push notifications (Firebase)
 - [ ] Deploy to TestFlight (iOS) and Google Play Internal Testing (Android)
@@ -175,6 +149,7 @@ Does this plan look right?
 - [ ] Execute 20+ test rides
 - [ ] Fix bugs, iterate on feedback
 - [ ] Evaluate success metrics
+- [ ] Stripe Connect rail (real payments — post–mock beta)
 
 ---
 
@@ -216,7 +191,7 @@ Does this plan look right?
 2. **driver_canister** — Driver profiles, approval, online status
 3. **location_canister** — Geohash index, matching algorithm
 4. **ride_canister** — Ride state machine, fare calculation
-5. **payment_canister** — Settlement, blockchain proofs
+5. **payment_canister** — Authorize/capture/release, receipt proofs (mock rail live; Stripe/ledger pluggable)
 
 ### Mode System
 - **Rider Mode**: Blue theme (#1976D2), "Where to?" home screen
@@ -249,6 +224,64 @@ Does this plan look right?
 - ❌ Do NOT put business logic in route handlers — use services/
 - ❌ Do NOT add new npm packages without checking package.json first
 - ❌ Do NOT apologize for errors — fix them immediately
+
+---
+
+## Local Dev Checklist (Web)
+
+Use this for sign-in, ride request, and driver matching on the browser.
+
+### 1. Start services (three terminals)
+
+| Terminal | Directory | Command |
+|----------|-----------|---------|
+| 1 — ICP | `cabfair-canisters/` | `dfx start --background` then `dfx deploy` (or deploy changed canisters) |
+| 2 — Web app | `frontend/` | `npm run web:dev` |
+| 3 — GPS | `gps-aggregator/` | `npm run dev` (requires **PostgreSQL** — see `gps-aggregator/.env.example`) |
+
+Open **`http://localhost:8081`** (CORS proxy). Expo may open `:8082`; ICP and `/gps` calls are routed to the proxy automatically, but `:8081` is the canonical URL.
+
+### 2. After `dfx start --clean`
+
+Canister IDs change. Sync before testing:
+
+```bash
+cd cabfair-canisters
+dfx canister id ride_canister      # → payment_canister/main.mo (var + postupgrade line)
+dfx canister id payment_canister   # → ride_canister/main.mo payment actor reference
+dfx canister id user_canister      # → frontend/src/services/icp.ts CANISTER_IDS
+dfx canister id driver_canister
+dfx canister id location_canister
+dfx deploy payment_canister ride_canister   # payment postupgrade resets ride_canister_id
+```
+
+Update **`CANISTER_IDS`** in `frontend/src/services/icp.ts` to match.
+
+### 3. Sanity checks
+
+```bash
+dfx ping                                    # replica healthy
+curl http://127.0.0.1:3001/health           # GPS aggregator up
+curl "http://localhost:8081/gps/drivers/nearby?lat=38.9072&lon=-77.0369"   # proxy → aggregator (JSON, not 502)
+curl "http://localhost:8081/api/v2/status"  # proxy → replica (binary/CBOR, not HTML)
+```
+
+### 4. End-to-end ride request (two users)
+
+1. **Rider tab** — sign in (passenger dev identity), set pickup/dropoff, confirm ride.
+2. **Driver tab** — separate browser/incognito, sign in as **different** identity, switch to Driver mode, get approved if needed, tap **Go Online** (WebSocket pings to aggregator).
+3. Rider should match; otherwise **No drivers available** (expected if no driver is online).
+
+Payment flow: `requestRide` → `authorizeMockPayment` → `runMatching` → … → `completeRide` (capture) → `ReceiptScreen`. See `cabfair-canisters/docs/smoke_tests.md` for CLI canister tests. **E2E web smoke test passed (2026-06-03).**
+
+### 5. Common errors
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `Failed to decode CBOR` (sign-in) | Hitting Expo `:8082` for `/api` instead of proxy | Use `:8081` or restart after `icp.ts` host fix; ensure `dfx start` |
+| `GPS aggregator error: 502` | Aggregator not running on `:3001` | `cd gps-aggregator && npm run dev`; check PostgreSQL |
+| `Only ride_canister may perform this action` | Stale `ride_canister_id` in payment canister | Sync IDs + `dfx deploy payment_canister` |
+| `No drivers available` (no 502) | No driver online near pickup | Driver tab: Go Online; or empty area is expected |
 
 ---
 

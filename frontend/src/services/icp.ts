@@ -5,8 +5,8 @@
  * Handles both dev mode (local identity) and native mode (NFID delegation).
  *
  * Web + local replica: The dfx replica does not send CORS headers. Use
- * `npm run web:dev` to run the CORS proxy — it forwards /api to the replica
- * so requests stay same-origin. Open http://localhost:8081
+ * `npm run web:dev` — proxy on :8081 forwards /api to the replica.
+ * Expo may open :8082; ICP host auto-targets the proxy.
  */
 
 import { Actor, HttpAgent, Identity } from '@dfinity/agent';
@@ -16,7 +16,17 @@ import { Principal } from '@dfinity/principal';
 import { Platform } from 'react-native';
 
 import { getStoredIdentity } from './auth';
-import type { DriverProfile, FareBreakdown, Ride, RideState, User, UserRole } from '../types';
+import type {
+  DriverProfile,
+  FareBreakdown,
+  PaymentRail,
+  PaymentRecord,
+  PaymentStatus,
+  Ride,
+  RideState,
+  User,
+  UserRole,
+} from '../types';
 import { getLocalHost } from '../utils/devHost';
 
 // ============================================================================
@@ -24,10 +34,13 @@ import { getLocalHost } from '../utils/devHost';
 // ============================================================================
 
 // On web: use same origin so requests go through dev proxy (avoids CORS).
-// Run `npm run web:dev` and open http://localhost:8081
-// Native: local replica (dfx on 4943). Android emulator uses 10.0.2.2 for host.
+// web:dev runs Expo on 8082 and the CORS proxy on 8081 — /api/* must hit the proxy.
 function getIcpHost(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location;
+    if (port === '8082') {
+      return `${protocol}//${hostname}:8081`;
+    }
     return window.location.origin;
   }
   return `http://${getLocalHost()}:4943`;
@@ -40,6 +53,7 @@ const CANISTER_IDS = {
   driver_canister: 'uxrrr-q7777-77774-qaaaq-cai',
   location_canister: 'u6s2n-gx777-77774-qaaba-cai',
   ride_canister: 'umunu-kh777-77774-qaaca-cai',
+  payment_canister: 'uzt4z-lp777-77774-qaabq-cai',
 };
 
 // Use local replica in development
@@ -252,6 +266,56 @@ const rideCanisterIDL: IDL.InterfaceFactory = ({ IDL: idl }) => {
   });
 };
 
+// --- payment_canister IDL ---
+
+const PaymentRailIDL = IDL.Variant({
+  mock: IDL.Null,
+  stripe: IDL.Null,
+  icpLedger: IDL.Null,
+});
+
+const PaymentStatusIDL = IDL.Variant({
+  authorized: IDL.Null,
+  captured: IDL.Null,
+  released: IDL.Null,
+  failed: IDL.Null,
+});
+
+const PaymentRecordIDL = IDL.Record({
+  id: IDL.Text,
+  rideId: IDL.Text,
+  passengerId: IDL.Principal,
+  driverId: IDL.Opt(IDL.Principal),
+  rail: PaymentRailIDL,
+  authorizedAmount: IDL.Float64,
+  capturedAmount: IDL.Opt(IDL.Float64),
+  fareBreakdown: IDL.Opt(FareBreakdownIDL),
+  status: PaymentStatusIDL,
+  externalRef: IDL.Opt(IDL.Text),
+  createdAt: IDL.Int,
+  authorizedAt: IDL.Int,
+  capturedAt: IDL.Opt(IDL.Int),
+  releasedAt: IDL.Opt(IDL.Int),
+  blockchainProof: IDL.Opt(IDL.Text),
+});
+
+const PaymentResultIDL = IDL.Variant({
+  ok: PaymentRecordIDL,
+  err: IDL.Text,
+});
+
+const paymentCanisterIDL: IDL.InterfaceFactory = ({ IDL: idl }) => {
+  return idl.Service({
+    authorizePayment: idl.Func(
+      [idl.Text, FareBreakdownIDL, PaymentRailIDL],
+      [PaymentResultIDL],
+      []
+    ),
+    getPaymentByRideId: idl.Func([idl.Text], [PaymentResultIDL], []),
+    getPayment: idl.Func([idl.Text], [PaymentResultIDL], []),
+  });
+};
+
 // ============================================================================
 // Type Definitions for Actor
 // ============================================================================
@@ -402,6 +466,42 @@ interface RideCanisterActor {
   ) => Promise<CanisterResult<CanisterRide>>;
 }
 
+type CanisterPaymentRail = { mock: null } | { stripe: null } | { icpLedger: null };
+
+type CanisterPaymentStatus =
+  | { authorized: null }
+  | { captured: null }
+  | { released: null }
+  | { failed: null };
+
+interface CanisterPaymentRecord {
+  id: string;
+  rideId: string;
+  passengerId: Principal;
+  driverId: [] | [Principal];
+  rail: CanisterPaymentRail;
+  authorizedAmount: number;
+  capturedAmount: [] | [number];
+  fareBreakdown: [] | [CanisterRide['estimatedFare']];
+  status: CanisterPaymentStatus;
+  externalRef: [] | [string];
+  createdAt: bigint;
+  authorizedAt: bigint;
+  capturedAt: [] | [bigint];
+  releasedAt: [] | [bigint];
+  blockchainProof: [] | [string];
+}
+
+interface PaymentCanisterActor {
+  authorizePayment: (
+    rideId: string,
+    estimatedFare: CanisterRide['estimatedFare'],
+    rail: CanisterPaymentRail
+  ) => Promise<CanisterResult<CanisterPaymentRecord>>;
+  getPaymentByRideId: (rideId: string) => Promise<CanisterResult<CanisterPaymentRecord>>;
+  getPayment: (paymentId: string) => Promise<CanisterResult<CanisterPaymentRecord>>;
+}
+
 // ============================================================================
 // Identity & Agent Management
 // ============================================================================
@@ -513,6 +613,19 @@ async function getRideCanisterActor(): Promise<RideCanisterActor | null> {
   return Actor.createActor<RideCanisterActor>(rideCanisterIDL, {
     agent,
     canisterId: CANISTER_IDS.ride_canister,
+  });
+}
+
+/**
+ * Create a typed actor for payment_canister.
+ */
+async function getPaymentCanisterActor(): Promise<PaymentCanisterActor | null> {
+  const agent = await createAgent();
+  if (!agent) return null;
+
+  return Actor.createActor<PaymentCanisterActor>(paymentCanisterIDL, {
+    agent,
+    canisterId: CANISTER_IDS.payment_canister,
   });
 }
 
@@ -659,6 +772,8 @@ function parseCanisterRide(canisterRide: CanisterRide): Ride {
   const optMatchedAt = canisterRide.matchedAt[0];
   const optStartedAt = canisterRide.startedAt[0];
   const optCompletedAt = canisterRide.completedAt[0];
+  const optDistance = canisterRide.distance[0];
+  const optDuration = canisterRide.duration[0];
 
   return {
     id: canisterRide.id,
@@ -673,6 +788,74 @@ function parseCanisterRide(canisterRide: CanisterRide): Ride {
     matchedAt: optMatchedAt !== undefined ? nsToMs(optMatchedAt) : undefined,
     startedAt: optStartedAt !== undefined ? nsToMs(optStartedAt) : undefined,
     completedAt: optCompletedAt !== undefined ? nsToMs(optCompletedAt) : undefined,
+    distance: optDistance !== undefined ? optDistance : undefined,
+    duration: optDuration !== undefined ? Number(optDuration) : undefined,
+  };
+}
+
+function toCanisterFareBreakdown(fb: FareBreakdown): CanisterRide['estimatedFare'] {
+  return {
+    baseFare: fb.baseFare,
+    distanceFare: fb.distanceFare,
+    timeFare: fb.timeFare,
+    tax: fb.tax,
+    insurance: fb.insurance,
+    platformFee: fb.platformFee,
+    total: fb.total,
+    driverEarnings: fb.driverEarnings,
+  };
+}
+
+function toCanisterPaymentRail(rail: PaymentRail): CanisterPaymentRail {
+  switch (rail) {
+    case 'mock':
+      return { mock: null };
+    case 'stripe':
+      return { stripe: null };
+    case 'icpLedger':
+      return { icpLedger: null };
+  }
+}
+
+function parsePaymentRail(rail: CanisterPaymentRail): PaymentRail {
+  if ('mock' in rail) return 'mock';
+  if ('stripe' in rail) return 'stripe';
+  return 'icpLedger';
+}
+
+function parsePaymentStatus(status: CanisterPaymentStatus): PaymentStatus {
+  if ('authorized' in status) return 'authorized';
+  if ('captured' in status) return 'captured';
+  if ('released' in status) return 'released';
+  return 'failed';
+}
+
+function parseCanisterPaymentRecord(record: CanisterPaymentRecord): PaymentRecord {
+  const nsToMs = (n: bigint) => Number(n / BigInt(1000000));
+  const optDriverId = record.driverId[0];
+  const optCaptured = record.capturedAmount[0];
+  const optFare = record.fareBreakdown[0];
+  const optExternal = record.externalRef[0];
+  const optCapturedAt = record.capturedAt[0];
+  const optReleasedAt = record.releasedAt[0];
+  const optProof = record.blockchainProof[0];
+
+  return {
+    id: record.id,
+    rideId: record.rideId,
+    passengerId: record.passengerId.toText(),
+    driverId: optDriverId !== undefined ? optDriverId.toText() : undefined,
+    rail: parsePaymentRail(record.rail),
+    authorizedAmount: record.authorizedAmount,
+    capturedAmount: optCaptured !== undefined ? optCaptured : undefined,
+    fareBreakdown: optFare !== undefined ? parseCanisterFareBreakdown(optFare) : undefined,
+    status: parsePaymentStatus(record.status),
+    externalRef: optExternal !== undefined ? optExternal : undefined,
+    createdAt: nsToMs(record.createdAt),
+    authorizedAt: nsToMs(record.authorizedAt),
+    capturedAt: optCapturedAt !== undefined ? nsToMs(optCapturedAt) : undefined,
+    releasedAt: optReleasedAt !== undefined ? nsToMs(optReleasedAt) : undefined,
+    blockchainProof: optProof !== undefined ? optProof : undefined,
   };
 }
 
@@ -1049,6 +1232,48 @@ export async function setNoDriversAvailable(rideId: string): Promise<Ride> {
   const canisterRide = unwrapResult(result, 'Set no drivers available');
 
   return parseCanisterRide(canisterRide);
+}
+
+/**
+ * Authorize payment hold for a ride (passenger only). Call after requestRide.
+ */
+export async function authorizePayment(
+  rideId: string,
+  estimatedFare: FareBreakdown,
+  rail: PaymentRail = 'mock'
+): Promise<PaymentRecord> {
+  const actor = await getPaymentCanisterActor();
+  if (!actor) {
+    throw new Error('Not authenticated');
+  }
+
+  const result = await actor.authorizePayment(
+    rideId,
+    toCanisterFareBreakdown(estimatedFare),
+    toCanisterPaymentRail(rail)
+  );
+  const record = unwrapResult(result, 'Authorize payment');
+  return parseCanisterPaymentRecord(record);
+}
+
+/**
+ * Fetch payment record for a ride (participants only).
+ */
+export async function getPaymentByRideId(rideId: string): Promise<PaymentRecord | null> {
+  const actor = await getPaymentCanisterActor();
+  if (!actor) {
+    throw new Error('Not authenticated');
+  }
+
+  const result = await actor.getPaymentByRideId(rideId);
+  if ('err' in result) {
+    if (result.err === 'Payment not found for ride') {
+      return null;
+    }
+    throw new Error(result.err);
+  }
+
+  return parseCanisterPaymentRecord(result.ok);
 }
 
 /**

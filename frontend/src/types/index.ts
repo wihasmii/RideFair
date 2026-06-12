@@ -42,6 +42,8 @@ export interface Ride {
   matchedAt?: number;
   startedAt?: number;
   completedAt?: number;
+  distance?: number;
+  duration?: number;
 }
 
 export type UserRole = 'passenger' | 'driver' | 'both';
@@ -79,4 +81,26 @@ export interface DriverProfile {
   rating: number;
   acceptanceRate: number;
   createdAt: number;
+}
+
+export type PaymentRail = 'mock' | 'stripe' | 'icpLedger';
+
+export type PaymentStatus = 'authorized' | 'captured' | 'released' | 'failed';
+
+export interface PaymentRecord {
+  id: string;
+  rideId: string;
+  passengerId: string;
+  driverId?: string;
+  rail: PaymentRail;
+  authorizedAmount: number;
+  capturedAmount?: number;
+  fareBreakdown?: FareBreakdown;
+  status: PaymentStatus;
+  externalRef?: string;
+  createdAt: number;
+  authorizedAt: number;
+  capturedAt?: number;
+  releasedAt?: number;
+  blockchainProof?: string;
 }

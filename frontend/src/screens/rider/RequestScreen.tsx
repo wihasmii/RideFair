@@ -25,8 +25,16 @@ export function RequestScreen({ navigation }: Props): React.JSX.Element {
   const dropoff = useRideStore(s => s.dropoff);
   const estimatedFare = useRideStore(s => s.estimatedFare);
   const isRequesting = useRideStore(s => s.isRequesting);
+  const requestPhase = useRideStore(s => s.requestPhase);
   const error = useRideStore(s => s.error);
   const requestRide = useRideStore(s => s.requestRide);
+
+  const loadingLabel =
+    requestPhase === 'payment'
+      ? 'Confirming payment...'
+      : requestPhase === 'creating'
+        ? 'Creating ride...'
+        : 'Getting route...';
 
   const handleConfirm = useCallback(async () => {
     const ride = await requestRide();
@@ -94,7 +102,10 @@ export function RequestScreen({ navigation }: Props): React.JSX.Element {
           disabled={isRequesting}
         >
           {isRequesting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <>
+              <ActivityIndicator size="small" color="#FFFFFF" />
+              <Text style={styles.confirmButtonText}>{loadingLabel}</Text>
+            </>
           ) : (
             <Text style={styles.confirmButtonText}>Confirm</Text>
           )}
@@ -195,6 +206,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
   },
   confirmButtonDisabled: {
     opacity: 0.7,
