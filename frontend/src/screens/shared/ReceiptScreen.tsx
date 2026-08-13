@@ -2,10 +2,13 @@
  * Transparent ride receipt — shown to both rider and driver after completion.
  */
 
+import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,25 +22,18 @@ import { getPaymentByRideId, getRide } from '../../services/icp';
 import { useAppModeStore } from '../../store/useAppModeStore';
 import { DRIVER_GREEN, RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
 import type { PaymentRecord, Ride } from '../../types';
+import {
+  formatLocationLabel,
+  formatReceiptDate,
+  formatReceiptShareText,
+  getReceiptFare,
+} from '../../utils/receiptText';
 
 type ReceiptStackParams = {
   Receipt: { rideId: string };
 };
 
 type Props = NativeStackScreenProps<ReceiptStackParams, 'Receipt'>;
-
-function formatAddress(loc: { address?: string; lat: number; lon: number }): string {
-  if (loc.address) return loc.address;
-  return `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`;
-}
-
-function formatDate(ms: number | undefined): string {
-  if (ms === undefined) return '—';
-  return new Date(ms).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
 
 export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
   const { rideId } = route.params;
@@ -48,6 +44,9 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
   const [payment, setPayment] = useState<PaymentRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [proofExpanded, setProofExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
 
   const loadReceipt = useCallback(async () => {
     setLoading(true);
@@ -74,9 +73,45 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
     loadReceipt();
   }, [loadReceipt]);
 
+  useEffect(() => {
+    if (!shareMessage) return;
+    const timer = setTimeout(() => setShareMessage(null), 2500);
+    return () => clearTimeout(timer);
+  }, [shareMessage]);
+
   const handleDone = (): void => {
     navigation.popToTop();
   };
+
+  const handleCopyProof = useCallback(async (proof: string) => {
+    await Clipboard.setStringAsync(proof);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }, []);
+
+  const handleShare = useCallback(async () => {
+    if (!ride) return;
+    const message = formatReceiptShareText(ride, payment);
+
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title: 'CabFair ride receipt', text: message });
+          return;
+        }
+        await Clipboard.setStringAsync(message);
+        setShareMessage('Receipt copied to clipboard');
+        return;
+      }
+
+      await Share.share({ message, title: 'CabFair ride receipt' });
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('User did not share')) {
+        return;
+      }
+      setShareMessage('Could not share receipt');
+    }
+  }, [ride, payment]);
 
   if (loading) {
     return (
@@ -101,9 +136,10 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
     );
   }
 
-  const fare = ride.actualFare ?? ride.estimatedFare;
+  const fare = getReceiptFare(ride, payment);
   const isVerified = payment?.status === 'captured' && payment.blockchainProof !== undefined;
   const paymentFailed = payment?.status === 'failed';
+  const proof = payment?.blockchainProof;
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -112,16 +148,18 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
 
         <View style={styles.routeCard}>
           <Text style={styles.routeLabel}>From</Text>
-          <Text style={styles.routeValue}>{formatAddress(ride.pickup)}</Text>
+          <Text style={styles.routeValue}>{formatLocationLabel(ride.pickup)}</Text>
           <Text style={[styles.routeLabel, styles.routeLabelSpaced]}>To</Text>
-          <Text style={styles.routeValue}>{formatAddress(ride.dropoff)}</Text>
-          <Text style={styles.completedAt}>Completed {formatDate(ride.completedAt)}</Text>
+          <Text style={styles.routeValue}>{formatLocationLabel(ride.dropoff)}</Text>
+          <Text style={styles.completedAt}>Completed {formatReceiptDate(ride.completedAt)}</Text>
         </View>
 
         {paymentFailed && (
           <View style={styles.warningBanner}>
+            <Text style={styles.warningTitle}>Payment could not be completed</Text>
             <Text style={styles.warningText}>
-              Payment could not be processed. Our team will follow up if needed.
+              Your ride is recorded, but we could not charge the payment method on file. Our support
+              team will follow up if needed.
             </Text>
           </View>
         )}
@@ -137,17 +175,52 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
           <Text style={styles.metaLabel}>Ride ID</Text>
           <Text style={styles.metaValue}>{ride.id}</Text>
 
-          {isVerified && payment.blockchainProof && (
+          {isVerified && proof && (
             <>
               <Text style={[styles.metaLabel, styles.metaLabelSpaced]}>Receipt verified</Text>
-              <Text style={styles.proofValue} numberOfLines={1} ellipsizeMode="middle">
-                {payment.blockchainProof}
-              </Text>
+              <TouchableOpacity
+                onPress={() => setProofExpanded(prev => !prev)}
+                accessibilityLabel="Toggle verification code"
+              >
+                <Text
+                  style={styles.proofValue}
+                  numberOfLines={proofExpanded ? undefined : 1}
+                  ellipsizeMode="middle"
+                >
+                  {proof}
+                </Text>
+                <Text style={styles.proofHint}>
+                  {proofExpanded ? 'Tap to collapse' : 'Tap to show full code'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.secondaryButton, { borderColor: accent }]}
+                onPress={() => handleCopyProof(proof)}
+                accessibilityLabel="Copy verification code"
+              >
+                <Text style={[styles.secondaryButtonText, { color: accent }]}>
+                  {copied ? 'Copied!' : 'Copy verification code'}
+                </Text>
+              </TouchableOpacity>
             </>
           )}
 
           {payment?.status === 'captured' && <Text style={styles.statusOk}>Payment complete</Text>}
         </View>
+
+        {shareMessage && (
+          <View style={styles.toast}>
+            <Text style={styles.toastText}>{shareMessage}</Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={[styles.shareButton, { borderColor: accent }]}
+          onPress={handleShare}
+          accessibilityLabel="Share receipt"
+        >
+          <Text style={[styles.shareButtonText, { color: accent }]}>Share receipt</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.doneButton, { backgroundColor: accent }]}
@@ -210,16 +283,23 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+  warningTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#E65100',
+    marginBottom: 4,
+  },
   warningText: {
     fontSize: 13,
-    color: '#E65100',
+    color: '#BF360C',
+    lineHeight: 18,
   },
   metaCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     marginTop: 12,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   metaLabel: {
     fontSize: 12,
@@ -239,11 +319,52 @@ const styles = StyleSheet.create({
     color: '#616161',
     fontFamily: 'monospace',
   },
+  proofHint: {
+    fontSize: 11,
+    color: '#9E9E9E',
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  secondaryButton: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  secondaryButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
   statusOk: {
     fontSize: 13,
     color: '#2E7D32',
     fontWeight: '600',
     marginTop: 12,
+  },
+  toast: {
+    backgroundColor: '#323232',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 12,
+    alignSelf: 'center',
+  },
+  toastText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+  },
+  shareButton: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  shareButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
   },
   loadingText: {
     marginTop: 12,

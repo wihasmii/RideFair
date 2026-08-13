@@ -67,7 +67,7 @@ Does this plan look right?
 ## Current State (UPDATE THIS!)
 
 **Last Updated:** 2026-06-03  
-**Working On:** Phase 3 — polish & closed-beta prep (core ride + mock payments verified end-to-end locally)
+**Working On:** Phase 3 — closed-beta prep (Phase 3c receipt/history complete; next: Stripe, deploy, beta)
 
 ### End-to-end ride loop (verified locally, web)
 
@@ -82,6 +82,19 @@ Full flow smoke-tested: **request → authorize payment → match → accept →
 - **`payment_canister`:** Rail-agnostic mock settlement — `authorizePayment` (20% buffer), `verifyAuthorization`, `capturePayment`, `releasePayment`, `getPayment*`, SHA256 receipt proof on capture. Stripe / ICP ledger rails stubbed (`#stripe`, `#icpLedger` return not enabled).
 - **`ride_canister`:** Match/start gated on `#authorized` payment; capture inside `completeRide` (ride completes even if capture → `#failed`); release on cancel / no drivers. **`getRide`** participant-only; **`getMyRides`** indexed by user.
 - **Frontend:** `services/payment.ts`, payment actor in `icp.ts`; **`FareBreakdownCard`**, **`ReceiptScreen`** in both stacks.
+
+### Phase 3c — Receipt & ride history (done)
+
+Transparent receipts are **discoverable, shareable, and test-covered**:
+
+| Slice | Delivered |
+|-------|-----------|
+| **1 — History** | `RideHistoryScreen`, `rideHistory.ts`, Past rides / Ride history entry points |
+| **2 — Polish** | Share receipt, copy verification code, proof expand/collapse, driver industry callout |
+| **3 — Tests** | `fare.test.ts` (6 cases), Jest + `npm test` |
+| **4 — Docs** | Phase 3c manual checklist in `agent_docs/testing.md` |
+
+**Manual verify:** `agent_docs/testing.md` → *Phase 3c — Receipt, history & share*
 
 ### Active ride, navigation, and tracking
 
@@ -107,7 +120,7 @@ Full flow smoke-tested: **request → authorize payment → match → accept →
 
 **Blocked By:** None  
 
-**Next Up:** Phase 3 remaining — optional receipt polish (share, ride history UI); **Stripe Connect** rail (`#stripe`); Checkr, Firebase push, TestFlight / Play Internal Testing, beta testers. **Defer** Railway Postgres + hosted aggregator until closed-beta scheduling. Optional: restrict **`matchDriver`** / **`setNoDriversAvailable`** to orchestrator principal; in-app turn-by-turn spike (`agent_docs/spike_in_app_navigation.md`).
+**Next Up:** **Stripe Connect** rail (`#stripe`); Checkr, Firebase push, TestFlight / Play Internal Testing, beta testers (8 drivers, 15 riders). **Defer** Railway Postgres + hosted aggregator until closed-beta scheduling. Optional: restrict **`matchDriver`** / **`setNoDriversAvailable`** to orchestrator principal; in-app turn-by-turn spike (`agent_docs/spike_in_app_navigation.md`).
 
 ---
 
@@ -142,6 +155,7 @@ Full flow smoke-tested: **request → authorize payment → match → accept →
 ### Phase 3: Polish & Testing (Weeks 13-20) — Jun-Jul 2026
 - [x] Build payment_canister (mock payments, blockchain proofs)
 - [x] Build receipt screen (transparent breakdown)
+- [x] Phase 3c: ride history, receipt share/copy, fare unit tests, manual checklist
 - [ ] Integrate Checkr API (background checks)
 - [ ] Add push notifications (Firebase)
 - [ ] Deploy to TestFlight (iOS) and Google Play Internal Testing (Android)
