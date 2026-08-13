@@ -16,6 +16,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { IncomingRideCard } from '../../components/driver/IncomingRideCard';
 import { Map } from '../../components/common/Map';
@@ -30,11 +32,15 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useDriverRidesStore } from '../../store/useDriverRidesStore';
 import { useDriverStore } from '../../store/useDriverStore';
 import { useDriverActiveRideNav } from '../../navigation/DriverStack';
+import type { DriverStackParamList } from '../../navigation/DriverStack';
 import { DRIVER_GREEN, TEXT_PRIMARY } from '../../theme/colors';
 
 const DEFAULT_CENTER: Coordinates = { lat: 38.9072, lon: -77.0369 };
 
+type DriverNav = NativeStackNavigationProp<DriverStackParamList, 'DriverHome'>;
+
 export function DriverHomeScreen(): React.JSX.Element {
+  const navigation = useNavigation<DriverNav>();
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isLoadingLocation, setIsLoadingLocation] = useState(true);
@@ -171,6 +177,13 @@ export function DriverHomeScreen(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
+      <TouchableOpacity
+        style={styles.historyLink}
+        onPress={() => navigation.navigate('RideHistory')}
+        accessibilityLabel="Ride history"
+      >
+        <Text style={styles.historyLinkText}>Ride history</Text>
+      </TouchableOpacity>
       <View style={styles.mapContainer}>
         {isLoadingLocation ? (
           <View style={styles.loadingMap}>
@@ -357,6 +370,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
+  },
+  historyLink: {
+    position: 'absolute',
+    top: 12,
+    right: 16,
+    zIndex: 10,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  historyLinkText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: DRIVER_GREEN,
   },
   mapContainer: {
     flex: 1,

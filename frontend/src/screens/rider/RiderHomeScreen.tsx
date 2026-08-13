@@ -118,10 +118,21 @@ export function RiderHomeScreen(): React.JSX.Element {
     navigation.navigate('Request');
   }, [navigation]);
 
+  const handlePastRides = useCallback(() => {
+    navigation.navigate('RideHistory');
+  }, [navigation]);
+
   const center = userLocation ?? DEFAULT_CENTER;
 
   return (
     <View style={styles.container}>
+      <TouchableOpacity
+        style={styles.historyLink}
+        onPress={handlePastRides}
+        accessibilityLabel="Past rides"
+      >
+        <Text style={styles.historyLinkText}>Past rides</Text>
+      </TouchableOpacity>
       <View style={styles.mapContainer}>
         {isLoadingLocation ? (
           <View style={styles.loadingMap}>
@@ -166,6 +177,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
+  },
+  historyLink: {
+    position: 'absolute',
+    top: 12,
+    right: 16,
+    zIndex: 10,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  historyLinkText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: RIDER_BLUE,
   },
   mapContainer: {
     flex: 1,

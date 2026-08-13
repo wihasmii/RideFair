@@ -87,6 +87,11 @@ export function FareBreakdownCard({
             </Text>
           </View>
           <Text style={styles.pctNote}>({driverPct}% of passenger fare)</Text>
+          <View style={styles.industryCallout}>
+            <Text style={styles.industryCalloutText}>
+              On other platforms, drivers typically receive 35–60% of the fare.
+            </Text>
+          </View>
           <View style={styles.lineRow}>
             <Text style={styles.lineLabel}>Passenger paid</Text>
             <Text style={styles.lineValue}>${fare.total.toFixed(2)}</Text>
@@ -178,5 +183,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#757575',
     marginBottom: 8,
+  },
+  industryCallout: {
+    backgroundColor: '#F1F8E9',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 10,
+  },
+  industryCalloutText: {
+    fontSize: 12,
+    color: '#33691E',
+    lineHeight: 17,
   },
 });
