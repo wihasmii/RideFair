@@ -89,8 +89,7 @@ Does this plan look right?
 ## Current State (UPDATE THIS!)
 
 **Last Updated:** 2026-10-06  
-**Working On:** Portfolio polish — documentation, demo narrative, resume packaging  
-**Technical MVP status:** Core ride loop + payments + receipts **complete locally**
+**Working On:** Portfolio Phase 4 — resume / LinkedIn packaging (PR #3 merged to `main`; tag `portfolio-v1.0`)
 
 ### End-to-end ride loop (verified locally, web)
 
@@ -144,11 +143,11 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 **Blocked By:** None technically; live beta blocked by regulatory path (intentional portfolio pivot).
 
 **Next Up (portfolio):**
-1. ~~Top-level **README**~~ — done
-2. ~~**Architecture / decisions / demo / API tour**~~ — done (Phase 2–3 docs)
-3. **Demo assets** — screenshots/GIF after a local two-browser run (optional Loom)
-4. **Resume / LinkedIn blurb** — backend-lean bullets (Phase 4)
-5. Merge PR #3 → `main` (tag `portfolio-v1.0` already on docs commit; retag after merge if desired)
+1. ~~PR #3 merged; tag `portfolio-v1.0` on `main`~~
+2. ~~Employer docs (README, architecture, decisions, demo, API tour)~~
+3. Use **`docs/RESUME_LINKEDIN.md`** — paste into resume / LinkedIn Featured
+4. Optional: screenshots / Loom after a local demo
+5. Phase 5 — rehearse STAR stories from Interview Story Bank
 
 ---
 
@@ -174,10 +173,10 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 - [x] `docs/DEMO.md` — interview demo script
 - [x] `docs/CANISTER_API_TOUR.md` — backend API narrative + smoke map
 - [x] Phase 3 polish — engineering signals in README; payment story depth
+- [x] `docs/RESUME_LINKEDIN.md` — resume bullets + LinkedIn Featured copy
 - [ ] Screenshots or GIF of receipt + history flow
 - [ ] Optional: 2–3 min Loom/video walkthrough
-- [ ] Resume + LinkedIn project entry
-- [x] PR opened + tag `portfolio-v1.0` pushed (merge to `main` pending)
+- [x] Merge PR #3 → `main`; tag `portfolio-v1.0`
 
 ### Deferred — Live Product (not portfolio scope)
 
