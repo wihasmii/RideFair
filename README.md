@@ -51,7 +51,7 @@ Rideshare pricing is opaque — drivers and riders rarely see where each dollar 
 | PII (SSN, etc.) | Never on-chain | Privacy |
 | Cards | Stripe (stubbed) | PCI — not implemented in demo |
 
-Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md) · [`docs/RESUME_LINKEDIN.md`](docs/RESUME_LINKEDIN.md)
+Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md) · [`docs/RESUME_LINKEDIN.md`](docs/RESUME_LINKEDIN.md) · [`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md)
 
 ---
 
