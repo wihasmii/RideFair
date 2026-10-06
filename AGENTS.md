@@ -85,6 +85,7 @@ Does this plan look right?
 | `docs/DEMO.md` | When added — interview demo script |
 | `docs/INTERVIEW_PREP.md` | STAR stories, pitches, dry-run checklist |
 | `docs/RESUME_LINKEDIN.md` | Resume / LinkedIn copy-paste |
+| `docs/PORTFOLIO_CHECKLIST.md` | **Your** in-person todos + Phase 6 lane boosts |
 
 ---
 
@@ -145,11 +146,9 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 **Blocked By:** None technically; live beta blocked by regulatory path (intentional portfolio pivot).
 
 **Next Up (portfolio):**
-1. ~~PR #3 merged; tag `portfolio-v1.0` on `main`~~
-2. ~~Employer docs + resume/LinkedIn copy~~
-3. **Rehearse** [`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md) (30s pitch + 2 STAR stories cold)
-4. Optional: screenshots / Loom; Phase 6 role-targeted boost
-5. Optional: retag `portfolio-v1.0` after interview-prep commit
+1. **Your actions** — [`docs/PORTFOLIO_CHECKLIST.md`](docs/PORTFOLIO_CHECKLIST.md) (pitch aloud, screenshots, LinkedIn, Loom)
+2. Explore **Phase 6 lanes** in the same doc (full-stack / backend / web3) — pick one primary boost
+3. Rehearse [`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md)
 
 ---
 
