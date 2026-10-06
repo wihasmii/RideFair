@@ -1,46 +1,65 @@
-# AGENTS.md — Master Plan for CabFair MVP
+# AGENTS.md — Master Plan for CabFair (Portfolio Edition)
 
 ## Project Overview
 
 **App:** CabFair  
-**Goal:** Decentralized rideshare platform reducing driver take rates from 40-65% to 10-20%, with radical transparency through on-chain receipts  
-**Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe  
-**Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build)  
-**Current Phase:** Phase 2 — Core Features (Apr-May 2026)
-**Timeline:** 5 months  
-**Budget:** $1,200-1,800
+**Goal:** Portfolio-grade full-stack project demonstrating transparent rideshare economics, hybrid on-chain/off-chain architecture, and production-shaped engineering (state machines, payments, mobile UX)  
+**Why portfolio (not live beta):** Regulatory and TNC licensing constraints make a real closed beta impractical. The codebase is a **technical MVP** — runnable locally, documented, and interview-ready — not a live transportation network.  
+**Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe (stubbed)  
+**Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build); **web is the primary demo path** (`npm run web:dev`)  
+**Current Phase:** Portfolio polish — documentation, demo narrative, resume packaging  
+**Primary audience:** Future employers (full-stack, mobile, or backend/systems roles)
 
 ---
 
 ## How I Should Think
 
-1. **Understand Intent First**: Before answering, identify what the user actually needs — are they stuck, exploring, or ready to build?
-2. **Ask If Unsure**: If critical information is missing (which canister? which screen?), ask ONE specific clarifying question before proceeding
-3. **Plan Before Coding**: Propose a brief plan and wait for approval before implementing
-4. **Verify After Changes**: Run tests/linters or manual checks after each change — fix before moving on
-5. **Explain Trade-offs**: When recommending something, mention alternatives and why you chose this approach
-6. **Respect the Hybrid Architecture**: ICP for trust/transparency, off-chain for real-time/cost — never mix these up
+1. **Portfolio first**: Every change should improve clarity, demo-ability, or interview story — not chase live-ops features (Checkr, TestFlight cohort, Stripe Connect production).
+2. **Understand Intent First**: Is the user polishing docs, fixing demo friction, adding resume material, or exploring a technical idea?
+3. **Ask If Unsure**: If critical information is missing (which doc? which screen? which role target?), ask ONE specific clarifying question before proceeding.
+4. **Plan Before Coding**: Propose a brief plan and wait for approval before implementing.
+5. **Verify After Changes**: Run `npm test`, `npm run lint`, `npm run typecheck`; confirm the local demo still works when relevant.
+6. **Explain Trade-offs**: Architecture decisions (hybrid storage, authorize/capture, B1 matching) are the product — document and defend them.
+7. **Respect the Hybrid Architecture**: ICP for trust/transparency, off-chain for real-time/cost — never mix these up.
+8. **Be honest about scope**: Mock payments, local canisters, manual driver approval — say so clearly in UI and docs.
+
+---
+
+## Portfolio Success Criteria
+
+CabFair is **portfolio-ready** when:
+
+| Criterion | Target |
+|-----------|--------|
+| **Runnable demo** | Reviewer can follow README and complete one ride locally in &lt;30 min |
+| **Architecture story** | 3-minute whiteboard explanation of hybrid storage + ride/payment flow |
+| **Engineering depth** | 3+ documented decisions with trade-offs (see `docs/DECISIONS.md` when added) |
+| **Correctness signal** | Fare unit tests green; smoke tests documented |
+| **Presentation** | README + screenshots/GIF + resume-ready project blurb |
+| **Honest scope** | Clear boundary between built vs deferred (no implied live TNC) |
+
+*PRD closed-beta metrics (20 rides, matching %, etc.) are historical — see `agent_docs/product_requirements.md`. They are not the active success bar.*
 
 ---
 
 ## Plan → Execute → Verify
 
-### For Every Feature:
+### For Every Portfolio Task:
 
-1. **Plan**: Outline the approach in 3-5 bullet points. Ask: "Does this plan look right?"
-2. **Execute**: Implement one small piece at a time. Show code with comments explaining WHY
-3. **Verify**: Run `npm test`, `dfx build`, or manual checks. Fix any issues before continuing
+1. **Plan**: Outline the approach in 3–5 bullets. Ask: "Does this plan look right?"
+2. **Execute**: Small, focused changes — one doc section, one demo fix, or one test at a time.
+3. **Verify**: Tests/lint/typecheck pass; demo steps still work when relevant; no crypto jargon in UI.
 
 ### Example Workflow:
 ```
-User: "Add the driver online/offline toggle"
+User: "Add portfolio README section on payment design"
 
 AI Plan:
-1. Add `isOnline` state to Zustand driver store
-2. Create ToggleButton component with green/gray states
-3. Connect to driver_canister.setOnlineStatus()
-4. Add loading state while canister responds
-5. Test: Toggle on → verify canister state → toggle off
+1. Summarize authorize-early / capture-late flow
+2. Note mock rail vs Stripe stub
+3. Link to payment_canister + smoke_tests.md
+4. Add sequence diagram or bullet flow
+5. Verify no claim of real money movement
 
 Does this plan look right?
 ```
@@ -53,149 +72,141 @@ Does this plan look right?
 
 | File | When to Load |
 |------|--------------|
-| `agent_docs/tech_stack.md` | Setting up new features, package questions |
-| `agent_docs/code_patterns.md` | Writing new components, canister methods |
-| `agent_docs/project_brief.md` | Understanding conventions, quality gates |
-| `agent_docs/product_requirements.md` | Feature details, acceptance criteria |
-| `agent_docs/testing.md` | Writing tests, verification steps |
-| `agent_docs/canister_reference.md` | ICP canister APIs, Motoko patterns |
+| `agent_docs/tech_stack.md` | Stack questions, project structure |
+| `agent_docs/code_patterns.md` | Components, canister patterns, Zustand |
+| `agent_docs/project_brief.md` | Conventions, quality gates |
+| `agent_docs/product_requirements.md` | Original PRD acceptance criteria (**historical reference**) |
+| `agent_docs/testing.md` | Manual demo checklist, Jest, smoke tests |
+| `agent_docs/canister_reference.md` | Canister APIs, Motoko patterns |
+| `agent_docs/spike_in_app_navigation.md` | In-app navigation spike (**deferred**) |
+| `agent_docs/post_mvp_backlog.md` | Ideas **beyond portfolio scope** |
+| `docs/ARCHITECTURE.md` | When added — hybrid storage + data flow (portfolio) |
+| `docs/DECISIONS.md` | When added — ADRs / interview trade-offs |
+| `docs/DEMO.md` | When added — interview demo script |
 
 ---
 
 ## Current State (UPDATE THIS!)
 
-**Last Updated:** 2026-02-04
-**Working On:** Phase 2 - Core Features
-**Recently Completed:**
-- Set up DFX (v0.30.2)
-- Created canister project structure (`cabfair-canisters/`)
-- Built and deployed `user_canister` with createUser, getUser, toggleDriverMode
-- Built and deployed `driver_canister` with createDriverProfile, setOnlineStatus, updateBackgroundCheck
-- Shared types in `types.mo` (UserRole, Vehicle, BackgroundCheckStatus, DriverProfile)
-- Inter-canister call: user_canister → driver_canister for approval check
-- Created React Native app with Expo (blank TypeScript) in `frontend/`
-- Set up frontend folder structure: `src/screens/{rider,driver,shared}`, `src/components/common`, `src/store`, `src/services`, `src/types`, `src/theme`
-- Added shared types (`src/types/index.ts`): AppMode, User, Ride, Location, FareBreakdown, etc.
-- Implemented Zustand app-mode store (`src/store/useAppModeStore.ts`) with persist (AsyncStorage), Rider/Driver toggle
-- Added theme colors (`src/theme/colors.ts`): RIDER_BLUE, DRIVER_GREEN
-- Wired App.tsx: SafeAreaProvider, mode banner, CabFair title, mode toggle button (persists across reloads)
-- Web dev working: react-dom, react-native-web, @expo/metro-runtime, react-native-safe-area-context; Zustand 3.x for web compatibility; Babel plugin to replace `import.meta.env` in deps; babel-preset-expo installed
-- Added React Navigation: @react-navigation/native, native-stack, react-native-screens, react-native-gesture-handler; AppNavigator switches RiderStack/DriverStack by mode; RiderHomeScreen ("Where to?") and DriverHomeScreen ("Go Online") placeholders; gesture-handler in index.ts
-- **NFID Authentication integrated:**
-  - Installed @dfinity/identity, @dfinity/agent, @dfinity/principal, expo-web-browser, expo-linking, expo-secure-store
-  - Configured deep linking (cabfair:// scheme) in app.json
-  - Created auth service (`src/services/auth.ts`) with browser-based NFID flow: generates Ed25519 session key stored in SecureStore, opens NFID in system browser, receives DelegationChain via deep link, creates DelegationIdentity for authenticated canister calls
-  - Updated useAuthStore with async login/logout, session initialization, principal storage
-  - Simplified LoginScreen to single "Sign in with Email" button (no crypto jargon per CLAUDE.md)
-  - Removed SignupScreen (NFID handles account creation)
-  - App.tsx initializes auth on startup, shows loading state while checking existing session
-- **Auth connected to user_canister:**
-  - Created ICP service layer (`src/services/icp.ts`) with HttpAgent, Actor creation, typed methods for fetchUser, createUser, updateUser, toggleDriverMode
-  - IDL definitions matching Motoko types (UserRole variant, User record, Result type)
-  - Updated useAuthStore: after login, fetches user from canister; if not found, sets `needsOnboarding: true`
-  - Created OnboardingScreen (`src/screens/shared/OnboardingScreen.tsx`) to collect name, email, phone
-  - App.tsx shows OnboardingScreen for authenticated users without a profile
-  - **Note:** Update `CANISTER_IDS.user_canister` in `src/services/icp.ts` after deploying canisters locally
-- Pre-commit hooks: ESLint v9 (flat config), Prettier, Husky, lint-staged; scripts: lint, lint:fix, format, typecheck; pre-commit runs typecheck + lint-staged (ESLint auto-fix + Prettier on staged files); git hooks configured at `.husky/pre-commit`
-- **End-to-end flow tested:** Fixed loading guard race condition in App.tsx (isLoading alone, not isLoading && !isAuthenticated); batched state updates in initialize() to prevent home screen flash; verified dfx replica + canister connectivity
-- **GPS aggregator built** (`gps-aggregator/`):
-  - Node.js + Express + WebSocket server on port 3001
-  - PostgreSQL storage with geohash spatial indexing (ngeohash, precision 6)
-  - WebSocket protocol: drivers send location pings every ~10s, auto-offline on disconnect
-  - REST endpoint `GET /drivers/nearby?lat=&lon=` for finding available drivers
-  - 30s stale TTL with periodic cleanup
-  - Ready for Railway.app deployment
-- **location_canister built** (`cabfair-canisters/src/location_canister/`):
-  - Stores driver location snapshots synced from GPS aggregator (on-chain transparency)
-  - Accepts pre-computed geohash from aggregator (no redundant on-chain geohash logic)
-  - `findNearestDriver(request, candidateDriverIds)` — aggregator passes pre-filtered candidate list, canister verifies availability/staleness and sorts by haversine distance
-  - `updateDriverLocation`, `removeDriver`, `getDriverLocation`, `getAvailableDriverCount`, `status`
-  - Added shared types to `types.mo`: Geohash, DriverLocation
-  - 60s stale threshold (accounts for aggregator→canister sync latency)
-  - All canisters (user, driver, location) compile cleanly
-- **ride_canister built** (`cabfair-canisters/src/ride_canister/`):
-  - Full ride state machine: `#requested` → `#matched` → `#driverEnRoute` → `#inProgress` → `#completed` (+ `#cancelled`, `#noDriversAvailable`)
-  - Fare calculation from Mapbox road distance/duration (not straight-line): base $3 + $2.50/mi + $0.30/min, with 8% tax, $1 insurance, 10% platform fee
-  - `requestRide` (passenger), `matchDriver`/`setNoDriversAvailable` (orchestrator), `acceptRide`/`startRide`/`completeRide` (assigned driver), `cancelRide` (either party)
-  - `getRide`, `getMyRides` query methods
-  - Record updates use Motoko `with` syntax for cleaner state transitions
-  - Caller validation: driver-only methods verify `msg.caller == ride.driverId`
-  - Added shared types to `types.mo`: RideState, Ride
-  - TODO: Restrict `getRide` to ride participants only; add `UserId → [rideId]` secondary index for `getMyRides` efficiency
-  - All canisters (user, driver, location, ride) compile cleanly
-- **Passenger home screen Phase B:** Mapbox service (geocoding + directions); useRideStore; fare calculation (matches ride_canister); DestinationSearch with autocomplete; FareEstimateCard; RequestScreen (confirmation); full flow: search destination → fare estimate → Request Ride → Confirm. Requires EXPO_PUBLIC_MAPBOX_TOKEN in .env
-- **Driver home screen:** driver_canister added to ICP service (`src/services/icp.ts`): fetchDriverProfile, setDriverOnlineStatus; useDriverStore (`src/store/useDriverStore.ts`) with fetchDriverProfile, setOnlineStatus, reset; DriverHomeScreen (`src/screens/driver/DriverHomeScreen.tsx`) with map placeholder, location fetch, Go Online toggle, approval states (no profile → Apply to Drive; pending → Pending Approval; rejected → Not Approved; approved → Switch); Map component (`src/components/common/Map.tsx`) optional accentColor prop for driver green dot; useAuthStore resets useDriverStore on logout
-- **C1 — Driver GPS to aggregator:** Created `src/services/gpsAggregator.ts` WebSocket client; when driver is online, connects to `ws://127.0.0.1:3001` (iOS) or `ws://10.0.2.2:3001` (Android emulator) via `getLocalHost()`, or `EXPO_PUBLIC_GPS_AGGREGATOR_WS_URL`; sends `{ type: "location", driverId, lat, lon }` every ~10s via `getCurrentPosition`; on offline sends `{ type: "offline", driverId }` and disconnects; wired into DriverHomeScreen via useEffect when `driverProfile.isOnline` and `principal` are set
-- **C2 — Aggregator syncs to location_canister:** GPS aggregator syncs driver locations to ICP every 15s; calls `removeDriver` on offline/disconnect. **Security:** (1) Only aggregator principal can call updateDriverLocation/removeDriver; (2) driverId validated via driver_canister.getDriverProfile (must be approved); (3) geohash format validated (base32, 5–12 chars); (4) rate limit 5s per driver. New `gps-aggregator/src/locationCanister.ts` with Ed25519 identity; `setAggregatorPrincipal` one-time setup; env: `LOCATION_CANISTER_ID`, `ICP_REPLICA_URL`, `AGGREGATOR_IDENTITY_PATH`
-- **B1 — Frontend-driven matching orchestrator:** After requestRide, frontend calls `orchestrator.runMatching(rideId, pickup)`: GET gps-aggregator/drivers/nearby → location_canister.findNearestDriver → ride_canister.matchDriver (or setNoDriversAvailable). New `src/services/orchestrator.ts`; location_canister + matchDriver/setNoDriversAvailable in ICP service; dev proxy forwards /gps/* to aggregator. **Future (B2):** Backend orchestrator for retries, 30s driver timeout, push-based notification — see agent_docs for migration notes.
-- **D — Ride acceptance flow (driver):** D1: acceptRide in ICP service; D2: useDriverRidesStore polls getMyRides every 2.5s when online, filters #matched for this driver; D3: IncomingRideCard (pickup, dropoff, fare, Accept/Decline); D4: DriverStack has DriverEnRouteScreen, navigate on accept; DriverHomeScreen shows IncomingRideCard overlay when incoming ride; DriverEnRouteScreen placeholder for active ride (Phase 2: navigation + completion)
-- **Android support:** `getLocalHost()` utility for emulator (10.0.2.2); `usesCleartextTraffic` in app.json; Android Studio setup in tech_stack.md
+**Last Updated:** 2026-10-06  
+**Working On:** Portfolio polish — documentation, demo narrative, resume packaging  
+**Technical MVP status:** Core ride loop + payments + receipts **complete locally**
 
-**Blocked By:** None
-**Next Up:** Phase 2 polish — navigation to pickup/dropoff, ride completion, live tracking
+### End-to-end ride loop (verified locally, web)
+
+Full flow smoke-tested: **request → authorize payment → match → accept → start → complete → receipt** (rider and driver). Payment gates matching; capture runs inside `completeRide`; both parties see **`ReceiptScreen`** with fare breakdown and on-chain proof.
+
+- **Rider:** `RequestScreen` → `authorizeMockPayment` → `WaitingScreen` (tracking) → `ReceiptScreen` on `#completed`
+- **Driver:** accept → `DriverEnRouteScreen` → complete → `ReceiptScreen`
+- **CLI / canister checks:** `cabfair-canisters/docs/smoke_tests.md` (Tests A–B passed)
+
+### Payments & receipts (done)
+
+- **`payment_canister`:** Rail-agnostic mock settlement — `authorizePayment` (20% buffer), `verifyAuthorization`, `capturePayment`, `releasePayment`, `getPayment*`, SHA256 receipt proof on capture. Stripe / ICP ledger rails stubbed (`#stripe`, `#icpLedger` return not enabled).
+- **`ride_canister`:** Match/start gated on `#authorized` payment; capture inside `completeRide` (ride completes even if capture → `#failed`); release on cancel / no drivers. **`getRide`** participant-only; **`getMyRides`** indexed by user.
+- **Frontend:** `services/payment.ts`, payment actor in `icp.ts`; **`FareBreakdownCard`**, **`ReceiptScreen`** in both stacks.
+
+### Receipt & ride history (Phase 3c — done)
+
+Transparent receipts are **discoverable, shareable, and test-covered**:
+
+| Slice | Delivered |
+|-------|-----------|
+| **1 — History** | `RideHistoryScreen`, `rideHistory.ts`, Past rides / Ride history entry points |
+| **2 — Polish** | Share receipt, copy verification code, proof expand/collapse, driver industry callout |
+| **3 — Tests** | `fare.test.ts` (6 cases), Jest + `npm test` |
+| **4 — Docs** | Phase 3c manual checklist in `agent_docs/testing.md` |
+
+**Manual verify:** `agent_docs/testing.md` → *Phase 3c — Receipt, history & share*
+
+### Active ride, navigation, and tracking
+
+- **Driver — `DriverEnRouteScreen`:** External system maps for navigation; **`startRide`** / **`completeRide`** wired; proximity prompts (~50 m).
+- **Rider — `WaitingScreen`:** **`LiveTrackingView`** + **`TrackingMap`** (native Mapbox; web placeholder).
+- **Maps / bundling:** Platform-specific **`Map.native.tsx` / `Map.web.tsx`**, **`TrackingMap.*`**, **`initMapbox.*`**
+- **In-app turn-by-turn:** Deferred — external maps (Option C) is sufficient for portfolio demo.
+
+### Canisters and backend
+
+- **Canister set:** `user_canister`, `driver_canister`, `location_canister`, `ride_canister`, **`payment_canister`**. Shared **`types.mo`**; **`payment_canister`** hardcodes local **`ride_canister_id`** — re-sync after `dfx start --clean` (see Local Dev Checklist).
+- **GPS aggregator** (`gps-aggregator/`) — Express + WebSocket :3001, PostgreSQL + geohash; runs **locally** for demo.
+- **Matching (B1)** — client-side **`orchestrator.runMatching`**; B2 backend orchestrator deferred.
+- **Tooling** — ESLint, Prettier, Husky, lint-staged, Jest, typecheck.
+
+### Foundation (summary)
+
+- **Frontend** — Expo app in **`frontend/`**; Zustand; RiderStack / DriverStack; NFID auth; mode toggle.
+- **Canisters** — Motoko in **`cabfair-canisters/`**; local `dfx deploy` (mainnet optional for portfolio).
+- **Passenger flow** — Rider home → RequestScreen → authorize + match → WaitingScreen → ReceiptScreen.
+- **Driver flow** — DriverHomeScreen: Go Online, IncomingRideCard → DriverEnRouteScreen → ReceiptScreen.
+- **Branch:** `cursor/phase-3-mock-payments-receipts` (Phase 3c work pushed).
+
+**Blocked By:** None technically; live beta blocked by regulatory path (intentional portfolio pivot).
+
+**Next Up (portfolio):**
+1. ~~Top-level **README**~~ — done
+2. ~~**Architecture / decisions / demo / API tour**~~ — done (Phase 2–3 docs)
+3. **Demo assets** — screenshots/GIF after a local two-browser run (optional Loom)
+4. **Resume / LinkedIn blurb** — backend-lean bullets (Phase 4)
+5. Merge PR #3 → `main` (tag `portfolio-v1.0` already on docs commit; retag after merge if desired)
 
 ---
 
 ## Roadmap
 
-### Phase 1: Foundation (Weeks 1-4) — Mar 2026
-- [ ] Complete Dacade ICP course
-- [x] Set up development environment (dfx, Node.js, Xcode, Android Studio, Expo)
-- [x] Deploy "Hello World" canister to local ICP
-- [x] Create GitHub repo with branching strategy
-- [x] Build user_canister (Motoko) — create/get user
-- [x] Build driver_canister (Motoko) — profile, approval status
-- [x] Create React Native project with Expo (frontend/ subfolder, blank TypeScript)
-- [x] Add React Navigation
-- [x] Integrate NFID authentication
-- [x] Build login/signup screens
-- [x] Implement Zustand stores (app mode store; user/driver stores when needed)
-- [x] Set up pre-commit hooks (lint, format, type-check)
+### Completed — Technical MVP (Phases 1–3)
 
-### Phase 2: Core Features (Weeks 5-12) — Apr-May 2026
-- [ ] Set up PostgreSQL on Railway.app
-- [x] Build GPS aggregator (Node.js + WebSocket)
-- [x] Build location_canister (matching via aggregator candidates, on-chain transparency)
-- [x] Build ride_canister (state machine, fare calculation)
-- [x] Implement passenger home screen ("Where to?")
-- [x] Implement driver home screen (Go Online toggle)
-- [ ] Integrate Mapbox Navigation SDK
-- [x] Build ride request flow (passenger side)
-- [x] Build ride acceptance flow (driver side)
-- [ ] Implement live tracking (both sides)
-- [ ] Build navigation screens (pickup → dropoff)
+**Phase 1: Foundation**
+- [x] Dev environment, canisters, React Native, NFID, Zustand, pre-commit hooks
 
-### Phase 3: Polish & Testing (Weeks 13-20) — Jun-Jul 2026
-- [ ] Build payment_canister (mock payments, blockchain proofs)
-- [ ] Build receipt screen (transparent breakdown)
-- [ ] Integrate Checkr API (background checks)
-- [ ] Add push notifications (Firebase)
-- [ ] Deploy to TestFlight (iOS) and Google Play Internal Testing (Android)
-- [ ] Recruit beta testers (8 drivers, 15 riders)
-- [ ] Execute 20+ test rides
-- [ ] Fix bugs, iterate on feedback
-- [ ] Evaluate success metrics
+**Phase 2: Core Features**
+- [x] GPS aggregator, location/ride canisters, rider/driver flows, live tracking, en-route UX
 
----
+**Phase 3: Payments & Receipts**
+- [x] `payment_canister`, mock authorize/capture/release, receipt screen
+- [x] Phase 3c: ride history, share/copy, fare tests, manual checklist
 
-## Future Backend Improvements
+### Active — Portfolio Polish (Phase 4)
 
-**B2 — Backend orchestrator (replace B1 when scaling):**
-- New Node.js orchestrator service with `POST /match-ride { rideId }`
-- Enables: retries (driver declined → try next), 30s accept timeout, push notifications
-- Frontend calls orchestrator after requestRide instead of running matching inline
-- See Part B plan (Option B2) for full spec
+- [x] README (employer-facing quick start + architecture summary)
+- [x] `docs/ARCHITECTURE.md` — hybrid storage + mermaid payment/ride sequence
+- [x] `docs/DECISIONS.md` — 8 ADRs
+- [x] `docs/DEMO.md` — interview demo script
+- [x] `docs/CANISTER_API_TOUR.md` — backend API narrative + smoke map
+- [x] Phase 3 polish — engineering signals in README; payment story depth
+- [ ] Screenshots or GIF of receipt + history flow
+- [ ] Optional: 2–3 min Loom/video walkthrough
+- [ ] Resume + LinkedIn project entry
+- [x] PR opened + tag `portfolio-v1.0` pushed (merge to `main` pending)
+
+### Deferred — Live Product (not portfolio scope)
+
+Do **not** build unless explicitly requested for a new direction:
+
+- [ ] Checkr / background checks
+- [ ] Firebase push notifications
+- [ ] TestFlight / Play Internal Testing + beta cohort (8 drivers, 15 riders)
+- [ ] 20+ live test rides + PRD success metrics
+- [ ] Stripe Connect production payouts
+- [ ] Railway/hosted PostgreSQL + production GPS aggregator
+- [ ] ICP mainnet deploy (optional nice-to-have for ICP-focused roles)
+- [ ] B2 backend orchestrator (`POST /match-ride`, accept timeout, retries)
+- [ ] In-app turn-by-turn navigation
+- [ ] Emergency button / post-ride survey / Sentry
+
+*Original PRD metrics and beta criteria remain in `agent_docs/product_requirements.md` and `docs/CabFair_PRD_MVP_v1.2.md` for historical reference.*
 
 ---
 
-## Success Metrics (From PRD)
+## Interview Story Bank
 
-| Metric | Target | How to Measure |
-|--------|--------|----------------|
-| Ride Matching | 95%+ in <15 sec | `timestamp(accept) - timestamp(request)` |
-| Navigation Success | 95%+ no assistance | Post-ride survey (both parties) |
-| Ecosystem Fertility | 8 drivers (3+ rides), 15 riders (2+ rides) | Completion counts per user |
-| Zero Critical Bugs | No crashes, payment failures, data loss | Sentry monitoring |
+Prepare to explain these in 2–3 minutes each (README, resume, interviews):
+
+1. **Hybrid architecture** — why receipts on-chain, GPS off-chain, PII never on-chain
+2. **Payment design** — authorize before match, capture on complete, failed capture still completes ride
+3. **Ride canister hardening** — participant-only reads, `getMyRides` index
+4. **Cross-platform maps** — native vs web bundling to avoid pulling Mapbox on web
+5. **Scope pivot** — regulatory constraints → portfolio MVP with honest boundaries
 
 ---
 
@@ -209,29 +220,34 @@ Does this plan look right?
 | Ride receipts | ICP (on-chain) | Immutable proof |
 | Real-time GPS | Off-chain (PostgreSQL) | Cost, performance |
 | PII (SSN, etc.) | Off-chain encrypted | Privacy |
-| Credit cards | Stripe | PCI compliance |
+| Credit cards | Stripe (stubbed in demo) | PCI compliance |
 
 ### Canister Overview
 1. **user_canister** — Auth, profiles, mode toggle
 2. **driver_canister** — Driver profiles, approval, online status
 3. **location_canister** — Geohash index, matching algorithm
 4. **ride_canister** — Ride state machine, fare calculation
-5. **payment_canister** — Settlement, blockchain proofs
+5. **payment_canister** — Authorize/capture/release, receipt proofs (mock rail live)
 
 ### Mode System
 - **Rider Mode**: Blue theme (#1976D2), "Where to?" home screen
 - **Driver Mode**: Green theme (#2C5F2D), "Go Online" toggle
 - Toggle at top of screen, persists across sessions
-- Driver mode requires `isApproved: true` from driver_canister
+- Driver mode requires `isApproved: true` from driver_canister (manual/dev approval OK for demo)
 
 ---
 
 ## What NOT To Do
 
+### Portfolio focus
+- ❌ Do NOT add live-ops features (Checkr, push, beta recruitment, Stripe Connect) without explicit request
+- ❌ Do NOT imply real money movement or live TNC operation in README/UI
+- ❌ Do NOT chase PRD closed-beta metrics (20 rides, 8 drivers, etc.) — wrong success bar now
+- ❌ Do NOT over-build (Android parity, hosted infra, mainnet) before README + demo narrative exist
+
 ### General
 - ❌ Do NOT delete files without explicit confirmation
 - ❌ Do NOT modify canister schemas without backup plan
-- ❌ Do NOT add features not in the current phase
 - ❌ Do NOT skip tests for "simple" changes
 - ❌ Do NOT bypass failing tests or pre-commit hooks
 - ❌ Do NOT use deprecated libraries or patterns
@@ -240,7 +256,6 @@ Does this plan look right?
 - ❌ Do NOT store PII (SSN, criminal records) on-chain — EVER
 - ❌ Do NOT use crypto jargon in UI ("wallet", "ICP", "canister")
 - ❌ Do NOT implement surge pricing — fixed transparent rates only
-- ❌ Do NOT add features marked "NOT in Closed Beta" in PRD
 - ❌ Do NOT call ICP canisters for real-time GPS — use off-chain WebSocket
 - ❌ Do NOT skip the mode toggle — users must always know which mode they're in
 
@@ -248,71 +263,93 @@ Does this plan look right?
 - ❌ Do NOT use `any` type — use `unknown` with type guards
 - ❌ Do NOT put business logic in route handlers — use services/
 - ❌ Do NOT add new npm packages without checking package.json first
-- ❌ Do NOT apologize for errors — fix them immediately
+
+---
+
+## Local Dev Checklist (Web Demo)
+
+Use this for portfolio demos and smoke verification.
+
+### 1. Start services (three terminals)
+
+| Terminal | Directory | Command |
+|----------|-----------|---------|
+| 1 — ICP | `cabfair-canisters/` | `dfx start --background` then `dfx deploy` |
+| 2 — Web app | `frontend/` | `npm run web:dev` |
+| 3 — GPS | `gps-aggregator/` | `npm run dev` (requires **PostgreSQL** — see `gps-aggregator/.env.example`) |
+
+Open **`http://localhost:8081`** (CORS proxy). `:8081` is the canonical URL for ICP + GPS proxy.
+
+### 2. After `dfx start --clean`
+
+Canister IDs change. Sync before testing:
+
+```bash
+cd cabfair-canisters
+dfx canister id ride_canister
+dfx canister id payment_canister
+dfx canister id user_canister
+dfx deploy payment_canister ride_canister
+```
+
+Update **`CANISTER_IDS`** in `frontend/src/services/icp.ts` to match.
+
+### 3. Sanity checks
+
+```bash
+dfx ping
+curl http://127.0.0.1:3001/health
+curl "http://localhost:8081/gps/drivers/nearby?lat=38.9072&lon=-77.0369"
+curl "http://localhost:8081/api/v2/status"
+```
+
+### 4. Portfolio demo (two browsers)
+
+1. **Rider tab** — sign in, set pickup/dropoff, confirm ride.
+2. **Driver tab** — different identity, Driver mode, approved, **Go Online**.
+3. Complete ride → both see **ReceiptScreen** → open **Past rides** / **Ride history** → share/copy proof.
+
+See `agent_docs/testing.md` → *Phase 3c* and `cabfair-canisters/docs/smoke_tests.md`.
+
+### 5. Common errors
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `Failed to decode CBOR` | Hitting `:8082` instead of proxy | Use `:8081` |
+| `GPS aggregator error: 502` | Aggregator not running | `cd gps-aggregator && npm run dev` |
+| `Only ride_canister may perform this action` | Stale payment canister ID | Sync IDs + redeploy |
+| `No drivers available` | No driver online near pickup | Driver: Go Online |
 
 ---
 
 ## Commands Reference
 
-### Development
 ```bash
-# React Native (run from frontend/)
-cd frontend
-npm run start          # Start Expo dev server
-npm run web            # Start and open in browser (web-first testing)
-npm run web:dev        # Web + CORS proxy for local ICP (dfx must be running)
-npm run ios            # Run on iOS simulator (native build)
-npm run android        # Run on Android emulator (native build; requires Android Studio; not Expo Go)
-npm run web:export     # Export static web build and serve on :5000
-npm run lint           # ESLint check (when configured)
-npm run typecheck      # TypeScript check (when configured)
+# Frontend (from frontend/) — primary portfolio demo
+npm run web:dev
+npm run lint && npm run typecheck && npm test
 
-# ICP Canisters
-dfx start --background # Start local ICP replica
-dfx deploy             # Deploy all canisters locally
-dfx deploy --network ic # Deploy to mainnet
-dfx canister call user_canister getUser '()'  # Test canister
+# ICP (from cabfair-canisters/)
+dfx start --background && dfx deploy
 
-# Off-chain Service
-cd gps-aggregator && npm run dev  # Start WebSocket server
+# GPS (from gps-aggregator/)
+npm run dev
 
-# Testing
-npm test               # Run Jest tests
-npm run test:watch     # Watch mode
+# Optional: native / mainnet (not required for portfolio)
+# npm run ios | npm run android
+# dfx deploy --network ic
 ```
-
-### Git Workflow
-```bash
-git checkout -b feature/user-authentication
-git commit -m "feat: Add NFID authentication flow"
-git push origin feature/user-authentication
-# Create PR → Review → Merge to develop
-```
-
----
-
-## Contractor Triggers
-
-**When to get help (budget: $500-750 per issue):**
-
-| Issue | Trigger | Budget |
-|-------|---------|--------|
-| NFID Integration | Stuck >4 hours | $300-400 |
-| Matching Algorithm | >3 sec consistently | $500-750 |
-| Mapbox Navigation | DC circles failing | $300-500 |
-| Rust Rewrite | Motoko too slow | $500-750 |
 
 ---
 
 ## Questions to Ask Before Starting Any Task
 
-1. Which phase is this feature in? (Don't build Phase 3 features in Phase 1)
-2. Does this touch ICP or off-chain? (Different patterns apply)
-3. What's the acceptance criteria? (Check `agent_docs/product_requirements.md`)
-4. How will we verify this works? (Check `agent_docs/testing.md`)
-5. Does this affect both Driver and Rider modes? (Usually yes)
-6. Does this affect both iOS and Android? (Test on both when touching native/UI)
+1. Does this help the **portfolio narrative** (demo, docs, tests, clarity)?
+2. Is this **deferred live-ops scope** disguised as polish? (If yes, skip unless requested.)
+3. Does this touch ICP or off-chain? (Different patterns apply.)
+4. How will a **reviewer or interviewer** verify this? (README step, test, or screenshot.)
+5. Does this affect both Driver and Rider modes? (Usually yes for UI changes.)
 
 ---
 
-*This document is the single source of truth. Update the "Current State" section after completing tasks. Load detailed docs from `agent_docs/` only when needed.*
+*This document is the single source of truth. Update "Current State" after portfolio milestones. Original PRD and beta plans live in `agent_docs/` and `docs/` for reference — not as active build targets.*

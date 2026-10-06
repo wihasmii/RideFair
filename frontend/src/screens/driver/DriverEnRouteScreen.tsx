@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { openInMaps } from '../../utils/maps';
 import { haversineDistance } from '../../utils/distance';
@@ -15,13 +16,14 @@ import { getCurrentPosition } from '../../services/location';
 import { useDriverRidesStore } from '../../store/useDriverRidesStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { DRIVER_GREEN, TEXT_PRIMARY } from '../../theme/colors';
+import type { DriverStackParamList } from '../../navigation/DriverStack';
 
 const ARRIVAL_THRESHOLD_METERS = 50;
 const PROXIMITY_CHECK_INTERVAL_MS = 12000;
 const PROMPT_COOLDOWN_MS = 60000;
 
 export function DriverEnRouteScreen(): React.JSX.Element {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<DriverStackParamList>>();
   const principal = useAuthStore(s => s.principal);
   const activeRide = useDriverRidesStore(s => s.activeRide);
   const refreshRides = useDriverRidesStore(s => s.refreshRides);
@@ -71,7 +73,7 @@ export function DriverEnRouteScreen(): React.JSX.Element {
 
     const ride = await completeRide(activeRide.id, distanceKm, durationSec);
     if (ride) {
-      navigation.goBack();
+      navigation.replace('Receipt', { rideId: ride.id });
     }
   }, [activeRide, completeRide, navigation]);
 

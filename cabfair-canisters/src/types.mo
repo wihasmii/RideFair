@@ -100,4 +100,36 @@ module {
     acceptanceRate: Float;
     createdAt: Int; // Time.Time is Int
   };
+
+  // Payment rail — swap provider without changing ride logic (mock → Stripe → ledger).
+  public type PaymentRail = {
+    #mock;
+    #stripe;
+    #icpLedger;
+  };
+
+  public type PaymentStatus = {
+    #authorized;
+    #captured;
+    #released;
+    #failed;
+  };
+
+  public type PaymentRecord = {
+    id: Text;
+    rideId: Text;
+    passengerId: UserId;
+    driverId: ?UserId;
+    rail: PaymentRail;
+    authorizedAmount: Float;
+    capturedAmount: ?Float;
+    fareBreakdown: ?FareBreakdown;
+    status: PaymentStatus;
+    externalRef: ?Text;
+    createdAt: Int;
+    authorizedAt: Int;
+    capturedAt: ?Int;
+    releasedAt: ?Int;
+    blockchainProof: ?Text;
+  };
 }

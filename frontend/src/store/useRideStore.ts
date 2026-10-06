@@ -13,8 +13,10 @@ import {
   getRide,
   requestRide as icpRequestRide,
 } from '../services/icp';
-import { runMatching } from '../services/orchestrator';
+import { authorizeMockPayment } from '../services/payment';
 import type { FareBreakdown, Ride } from '../types';
+
+export type RideRequestPhase = 'idle' | 'routing' | 'creating' | 'payment';
 
 export interface LocationWithAddress {
   lat: number;
@@ -31,6 +33,7 @@ interface RideStoreState {
   // Active ride (after requestRide succeeds)
   activeRide: Ride | null;
   isRequesting: boolean;
+  requestPhase: RideRequestPhase;
   error: string | null;
 
   // Request form actions
@@ -52,6 +55,7 @@ export const useRideStore = create<RideStoreState>((set, get) => ({
   estimatedFare: null,
   activeRide: null,
   isRequesting: false,
+  requestPhase: 'idle',
   error: null,
 
   setPickup: loc => set({ pickup: loc }),
@@ -66,7 +70,7 @@ export const useRideStore = create<RideStoreState>((set, get) => ({
       return null;
     }
 
-    set({ isRequesting: true, error: null });
+    set({ isRequesting: true, error: null, requestPhase: 'routing' });
 
     try {
       const dir = await getDirections(
@@ -77,9 +81,12 @@ export const useRideStore = create<RideStoreState>((set, get) => ({
         set({
           error: 'Unable to get route',
           isRequesting: false,
+          requestPhase: 'idle',
         });
         return null;
       }
+
+      set({ requestPhase: 'creating' });
 
       const ride = await icpRequestRide(
         { lat: pickup.lat, lon: pickup.lon },
@@ -87,32 +94,33 @@ export const useRideStore = create<RideStoreState>((set, get) => ({
         dir.distanceKm,
         dir.durationSec
       );
-      set({
-        activeRide: ride,
-        isRequesting: false,
-        error: null,
-      });
 
-      // B1: Frontend-driven matching — run orchestrator after requestRide
-      const matchResult = await runMatching(ride.id, {
-        lat: pickup.lat,
-        lon: pickup.lon,
-      });
-      if (matchResult.error) {
-        set({ error: matchResult.error });
-      }
-      // Refresh ride so passenger sees matched or noDriversAvailable
-      const updated = await getRide(ride.id);
-      if (updated) {
-        set({ activeRide: updated });
+      set({ activeRide: ride, error: null, requestPhase: 'payment' });
+
+      // Authorize payment hold before matching (20% buffer on canister).
+      try {
+        await authorizeMockPayment(ride.id, ride.estimatedFare);
+      } catch (authErr) {
+        await icpCancelRide(ride.id, 'Payment authorization failed');
+        const message = authErr instanceof Error ? authErr.message : 'Payment authorization failed';
+        set({
+          activeRide: null,
+          isRequesting: false,
+          requestPhase: 'idle',
+          error: message,
+        });
+        return null;
       }
 
-      return updated ?? ride;
+      // Matching runs on WaitingScreen so user sees "Finding a driver..." immediately.
+      set({ isRequesting: false, requestPhase: 'idle', error: null });
+      return ride;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to request ride';
       set({
         error: message,
         isRequesting: false,
+        requestPhase: 'idle',
       });
       return null;
     }

@@ -8,6 +8,7 @@ import Int "mo:base/Int";
 import Nat "mo:base/Nat";
 import Text "mo:base/Text";
 import Buffer "mo:base/Buffer";
+import Array "mo:base/Array";
 import Types "../types";
 
 // Ride canister: owns the ride lifecycle (state machine) and fare calculation.
@@ -34,6 +35,14 @@ persistent actor RideCanister {
   type RideState = Types.RideState;
   type Ride = Types.Ride;
 
+  // Payment settlement — authorize/capture/release coordinated with ride lifecycle.
+  let payment_canister : actor {
+    verifyAuthorization : (Text) -> async Result.Result<Float, Text>;
+    setDriverForPayment : (Text, UserId) -> async Result.Result<Types.PaymentRecord, Text>;
+    capturePayment : (Text, FareBreakdown) -> async Result.Result<Types.PaymentRecord, Text>;
+    releasePayment : (Text, Text) -> async Result.Result<Types.PaymentRecord, Text>;
+  } = actor "uzt4z-lp777-77774-qaabq-cai";
+
   // --- Fare constants ---
   // Transparent, fixed rates — no surge pricing (per CLAUDE.md)
   let BASE_FARE : Float = 3.0;
@@ -49,6 +58,12 @@ persistent actor RideCanister {
   var rideEntries : [(Text, Ride)] = [];
   transient var rides = HashMap.HashMap<Text, Ride>(
     0, Text.equal, Text.hash
+  );
+
+  // Secondary index: UserId → ride IDs for O(participant rides) getMyRides lookups.
+  // Rebuilt from rides on upgrade — rides HashMap remains source of truth.
+  transient var userRideIds = HashMap.HashMap<UserId, [Text]>(
+    0, Principal.equal, Principal.hash
   );
 
   var rideCounter : Nat = 0;
@@ -67,6 +82,7 @@ persistent actor RideCanister {
       Text.hash
     );
     rideEntries := [];
+    rebuildUserRideIndex();
   };
 
   // =========================================================================
@@ -122,6 +138,51 @@ persistent actor RideCanister {
     }
   };
 
+  // Verify msg.caller is the passenger or assigned driver.
+  func requireParticipant(caller : Principal, ride : Ride) : Result.Result<(), Text> {
+    let isPassenger = Principal.equal(caller, ride.passengerId);
+    let isDriver = switch (ride.driverId) {
+      case null { false };
+      case (?dId) { Principal.equal(caller, dId) };
+    };
+    if (isPassenger or isDriver) {
+      #ok(())
+    } else {
+      #err("Not authorized to view this ride")
+    }
+  };
+
+  func addRideToUserIndex(userId : UserId, rideId : Text) {
+    switch (userRideIds.get(userId)) {
+      case null { userRideIds.put(userId, [rideId]) };
+      case (?ids) {
+        if (Array.indexOf<Text>(rideId, ids, Text.equal) == null) {
+          userRideIds.put(userId, Array.append(ids, [rideId]));
+        };
+      };
+    };
+  };
+
+  func rebuildUserRideIndex() {
+    userRideIds := HashMap.HashMap<UserId, [Text]>(
+      0, Principal.equal, Principal.hash
+    );
+    for (ride in rides.vals()) {
+      addRideToUserIndex(ride.passengerId, ride.id);
+      switch (ride.driverId) {
+        case (?dId) { addRideToUserIndex(dId, ride.id) };
+        case null {};
+      };
+    };
+  };
+
+  func requirePaymentAuthorized(rideId : Text) : async Result.Result<(), Text> {
+    switch (await payment_canister.verifyAuthorization(rideId)) {
+      case (#err(e)) { #err("Payment not authorized: " # e) };
+      case (#ok(_)) { #ok(()) };
+    }
+  };
+
   // =========================================================================
   // Public methods
   // =========================================================================
@@ -172,6 +233,7 @@ persistent actor RideCanister {
     };
 
     rides.put(rideId, ride);
+    addRideToUserIndex(msg.caller, rideId);
     #ok(ride)
   };
 
@@ -183,8 +245,20 @@ persistent actor RideCanister {
       case (?ride) {
         switch (ride.state) {
           case (#requested) {
+            switch (await requirePaymentAuthorized(rideId)) {
+              case (#err(e)) { return #err(e) };
+              case (#ok(())) {};
+            };
+
             let updated = { ride with driverId = ?driverId; state = #matched; matchedAt = ?Time.now() };
             rides.put(rideId, updated);
+            addRideToUserIndex(driverId, rideId);
+
+            switch (await payment_canister.setDriverForPayment(rideId, driverId)) {
+              case (#err(e)) { return #err("Failed to link driver to payment: " # e) };
+              case (#ok(_)) {};
+            };
+
             #ok(updated)
           };
           case _ { #err("Ride must be in #requested state to match a driver") };
@@ -202,6 +276,7 @@ persistent actor RideCanister {
       case (?ride) {
         switch (ride.state) {
           case (#requested) {
+            ignore await payment_canister.releasePayment(rideId, "No drivers available");
             let updated = { ride with state = #noDriversAvailable };
             rides.put(rideId, updated);
             #ok(updated)
@@ -254,6 +329,10 @@ persistent actor RideCanister {
             switch (requireDriver(msg.caller, ride)) {
               case (#err(e)) { #err(e) };
               case (#ok(())) {
+                switch (await requirePaymentAuthorized(rideId)) {
+                  case (#err(e)) { return #err(e) };
+                  case (#ok(())) {};
+                };
                 let updated = { ride with state = #inProgress; startedAt = ?Time.now() };
                 rides.put(rideId, updated);
                 #ok(updated)
@@ -288,6 +367,8 @@ persistent actor RideCanister {
               case (#err(e)) { #err(e) };
               case (#ok(())) {
                 let finalFare = calculateFare(actualRoadDistanceKm, actualDriveDurationSec);
+                // Capture payment inside completeRide; ride still completes if capture fails (#failed).
+                ignore await payment_canister.capturePayment(rideId, finalFare);
                 let updated = {
                   ride with
                   state = #completed;
@@ -336,6 +417,8 @@ persistent actor RideCanister {
           return #err("Only the passenger or assigned driver can cancel");
         };
 
+        ignore await payment_canister.releasePayment(rideId, reason);
+
         let updated = { ride with state = #cancelled; cancelledAt = ?Time.now(); cancellationReason = ?reason };
         rides.put(rideId, updated);
         #ok(updated)
@@ -343,8 +426,7 @@ persistent actor RideCanister {
     }
   };
 
-  // Look up a specific ride by ID.
-  // TODO: Restrict access to ride.passengerId, ride.driverId, or system/admin
+  // Look up a specific ride by ID. Only the passenger or assigned driver may read.
   public shared(msg) func getRide(rideId : Text) : async Result.Result<Ride, Text> {
     switch (requireAuth(msg.caller)) {
       case (#err(e)) { return #err(e) };
@@ -352,34 +434,36 @@ persistent actor RideCanister {
     };
 
     switch (rides.get(rideId)) {
-      case (?ride) { #ok(ride) };
       case null { #err("Ride not found") };
+      case (?ride) {
+        switch (requireParticipant(msg.caller, ride)) {
+          case (#err(e)) { #err(e) };
+          case (#ok(())) { #ok(ride) };
+        };
+      };
     }
   };
 
   // Get all rides where the caller is either the passenger or the driver.
-  // TODO: Add secondary index (UserId → [rideId]) for O(1) lookup instead of O(n) scan
   public shared(msg) func getMyRides() : async Result.Result<[Ride], Text> {
     switch (requireAuth(msg.caller)) {
       case (#err(e)) { return #err(e) };
       case (#ok(())) {};
     };
 
-    let caller = msg.caller;
-    let result = Buffer.Buffer<Ride>(8);
-
-    for (ride in rides.vals()) {
-      let isPassenger = Principal.equal(caller, ride.passengerId);
-      let isDriver = switch (ride.driverId) {
-        case null { false };
-        case (?dId) { Principal.equal(caller, dId) };
+    switch (userRideIds.get(msg.caller)) {
+      case null { #ok([]) };
+      case (?rideIds) {
+        let result = Buffer.Buffer<Ride>(rideIds.size());
+        for (rideId in rideIds.vals()) {
+          switch (rides.get(rideId)) {
+            case (?ride) { result.add(ride) };
+            case null {};
+          };
+        };
+        #ok(Buffer.toArray(result))
       };
-      if (isPassenger or isDriver) {
-        result.add(ride);
-      };
-    };
-
-    #ok(Buffer.toArray(result))
+    }
   };
 
   // Total rides created.
@@ -390,5 +474,10 @@ persistent actor RideCanister {
   // Health check.
   public query func status() : async Text {
     "Ride canister operational — " # Nat.toText(rides.size()) # " rides tracked"
+  };
+
+  // Dev helper: confirm this canister's principal matches payment_canister's configured ride id.
+  public query func getCanisterPrincipal() : async Principal {
+    Principal.fromActor(RideCanister)
   };
 }

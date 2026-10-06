@@ -4,13 +4,14 @@
  * noDriversAvailable, cancelled. For driverEnRoute/inProgress shows live tracking map.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { TrackingMap } from '../../components/common/TrackingMap';
 import { getDriverLocation } from '../../services/icp';
 import { getDirectionsWithGeometry } from '../../services/mapbox';
+import { runMatching } from '../../services/orchestrator';
 import { useRideStore } from '../../store/useRideStore';
 import type { Ride } from '../../types';
 import { RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
@@ -84,6 +85,7 @@ export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
   const clearActiveRide = useRideStore(s => s.clearActiveRide);
 
   const ride = activeRide?.id === rideId ? activeRide : null;
+  const matchingStartedRef = useRef<string | null>(null);
 
   const goBack = useCallback(() => {
     clearActiveRide();
@@ -96,10 +98,33 @@ export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
       refreshRide(rideId);
     };
 
-    poll(); // Initial fetch
+    poll();
     const interval = setInterval(poll, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [rideId, refreshRide]);
+
+  // B1 matching: run once when ride is #requested (after payment authorized on Request screen).
+  useEffect(() => {
+    if (!ride || ride.state !== 'requested') {
+      return;
+    }
+    if (matchingStartedRef.current === ride.id) {
+      return;
+    }
+    matchingStartedRef.current = ride.id;
+
+    void (async () => {
+      await runMatching(ride.id, { lat: ride.pickup.lat, lon: ride.pickup.lon });
+      await refreshRide(rideId);
+    })();
+  }, [ride, rideId, refreshRide]);
+
+  // Navigate to receipt when ride completes (driver completes on their device).
+  useEffect(() => {
+    if (ride?.state === 'completed') {
+      navigation.replace('Receipt', { rideId: ride.id });
+    }
+  }, [ride?.state, ride?.id, navigation]);
 
   const handleCancel = useCallback(async () => {
     const updated = await cancelRide(rideId, 'Passenger cancelled');
@@ -182,10 +207,8 @@ export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
     case 'completed':
       return (
         <View style={styles.container}>
-          <Text style={[styles.title, styles.titleSuccess]}>Ride completed</Text>
-          <TouchableOpacity style={styles.primaryButton} onPress={goBack}>
-            <Text style={styles.primaryButtonText}>Back to home</Text>
-          </TouchableOpacity>
+          <ActivityIndicator size="large" color={RIDER_BLUE} />
+          <Text style={styles.subtitle}>Loading your receipt...</Text>
         </View>
       );
 

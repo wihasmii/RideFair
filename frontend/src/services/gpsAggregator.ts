@@ -13,6 +13,8 @@
  * driverId must be a valid ICP Principal string (e.g. from useAuthStore.principal).
  */
 
+import { Platform } from 'react-native';
+
 import { getCurrentPosition } from './location';
 import { getLocalHost } from '../utils/devHost';
 
@@ -21,6 +23,15 @@ const PING_INTERVAL_MS = 10_000; // ~10 seconds
 function getWebSocketUrl(): string {
   if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_GPS_AGGREGATOR_WS_URL) {
     return process.env.EXPO_PUBLIC_GPS_AGGREGATOR_WS_URL;
+  }
+  // On web with dev proxy: route WS through :8081/gps (same pattern as orchestrator HTTP).
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location;
+    const wsProtocol = protocol === 'https:' ? 'wss:' : 'ws:';
+    if (port === '8082') {
+      return `${wsProtocol}//${hostname}:8081/gps`;
+    }
+    return `${wsProtocol}//${hostname}${port ? `:${port}` : ''}/gps`;
   }
   return `ws://${getLocalHost()}:3001`;
 }

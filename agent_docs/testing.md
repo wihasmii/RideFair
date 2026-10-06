@@ -15,20 +15,24 @@
 ## Test Commands
 
 ```bash
-# Run all tests
+# From frontend/
+cd frontend
+
+# Run all unit tests
 npm test
 
 # Watch mode (re-run on changes)
 npm run test:watch
 
-# Coverage report
-npm run test:coverage
+# Run fare tests only
+npm test -- src/utils/__tests__/fare.test.ts
 
-# Run specific test file
-npm test -- src/utils/fare.test.ts
+# Typecheck + lint (also run by pre-commit hook)
+npm run typecheck
+npm run lint
 
-# Motoko tests (in canister directory)
-dfx test
+# Motoko / canister smoke tests (see cabfair-canisters/docs/smoke_tests.md)
+cd ../cabfair-canisters && dfx deploy
 ```
 
 ---
@@ -43,15 +47,19 @@ dfx test
 - Input validation
 
 ### Jest Setup
-```typescript
-// jest.config.js
+
+Configured in `frontend/jest.config.js` — `ts-jest`, Node environment (no React Native preset needed for pure util tests).
+
+```javascript
+/** @type {import('jest').Config} */
 module.exports = {
-  preset: 'react-native',
-  setupFilesAfterEnv: ['@testing-library/jest-native/extend-expect'],
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  roots: ['<rootDir>/src'],
+  testMatch: ['**/__tests__/**/*.test.ts'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: ['/node_modules/', '/declarations/'],
 };
 ```
 
@@ -60,51 +68,40 @@ module.exports = {
 // src/utils/__tests__/fare.test.ts
 import { calculateFare } from '../fare';
 
+const KM_TO_MILES = 0.621371;
+const milesToKm = (miles: number): number => miles / KM_TO_MILES;
+
 describe('calculateFare', () => {
   it('calculates fare correctly for a typical ride', () => {
-    const result = calculateFare({
-      distanceMiles: 4.2,
-      durationMinutes: 18,
-    });
-    
-    // Base: $3 + Distance: 4.2 * $2.50 + Time: 18 * $0.30
-    // = $3 + $10.50 + $5.40 = $18.90
+    // ~4.2 road miles, 18 minutes — inputs are km and seconds (Mapbox values)
+    const result = calculateFare(milesToKm(4.2), 18 * 60);
+
+    // Base: $3 + Distance: 4.2 × $2.50 + Time: 18 × $0.30 = $18.90
     expect(result.total).toBeCloseTo(18.90, 2);
-    
-    // Tax: 8%
-    expect(result.tax).toBeCloseTo(1.51, 2);
-    
-    // Insurance: flat $1
+    expect(result.tax).toBeCloseTo(1.512, 2);
     expect(result.insurance).toBe(1.00);
-    
-    // Platform: 10%
     expect(result.platformFee).toBeCloseTo(1.89, 2);
-    
-    // Driver: total - tax - insurance - platform
-    expect(result.driverEarnings).toBeCloseTo(14.50, 2);
+    expect(result.driverEarnings).toBeCloseTo(14.498, 2);
   });
-  
-  it('handles minimum fare', () => {
-    const result = calculateFare({
-      distanceMiles: 0.5,
-      durationMinutes: 2,
-    });
-    
-    // Should have minimum base fare
-    expect(result.total).toBeGreaterThanOrEqual(5);
-  });
-  
-  it('handles zero values gracefully', () => {
-    const result = calculateFare({
-      distanceMiles: 0,
-      durationMinutes: 0,
-    });
-    
-    // Should return base fare only
+
+  it('returns base fare when distance and duration are zero', () => {
+    const result = calculateFare(0, 0);
     expect(result.total).toBe(3);
+  });
+
+  it('keeps breakdown math internally consistent', () => {
+    const result = calculateFare(12.5, 25 * 60);
+    expect(result.tax).toBeCloseTo(result.total * 0.08, 6);
+    expect(result.platformFee).toBeCloseTo(result.total * 0.1, 6);
+    expect(result.driverEarnings).toBeCloseTo(
+      result.total - result.tax - result.insurance - result.platformFee,
+      6
+    );
   });
 });
 ```
+
+**Run:** `cd frontend && npm test -- src/utils/__tests__/fare.test.ts`
 
 ### Example: Geohash Test
 ```typescript
@@ -285,7 +282,71 @@ actor Test {
 
 ---
 
+## Canister smoke tests (dfx)
+
+Manual **`dfx canister call`** procedures for **`ride_canister`** ↔ **`payment_canister`** live in:
+
+**[`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)**
+
+Run after canister changes or `dfx start --clean`. Covers payment gate, capture, release, and over-hold failure.
+
+---
+
 ## Manual Testing Checklists
+
+### Phase 3c — Receipt, history & share (local dev)
+
+Use after implementing or changing receipt/history UI. Full ride loop prerequisites: local `dfx`, GPS aggregator, `npm run web:dev` (or native dev build), two signed-in accounts (rider + driver).
+
+#### Automated gates
+
+- [ ] `cd frontend && npm test` — fare unit tests pass
+- [ ] `npm run typecheck && npm run lint`
+
+#### Post-ride receipt (complete one ride first)
+
+**Rider mode**
+
+- [ ] Auto-navigate to **Ride receipt** after `#completed`
+- [ ] Route, completed time, and fare breakdown visible
+- [ ] **You paid** total matches estimate/actual from the ride
+- [ ] **Receipt verified** label + proof hash when payment is `#captured`
+- [ ] **Share receipt** opens share sheet (or copies on web without Web Share API)
+- [ ] **Copy verification code** — pasted text matches on-screen hash
+- [ ] Tap proof hash — expands to full code; tap again collapses
+- [ ] **Done** returns to rider home
+
+**Driver mode**
+
+- [ ] Auto-navigate to **Ride receipt** after complete
+- [ ] **You earned** and **Passenger paid** match rider receipt totals
+- [ ] Industry callout visible: *"On other platforms, drivers typically receive 35–60% of the fare."*
+- [ ] Share + copy verification work the same as rider
+- [ ] **Done** returns to driver home
+
+**Cross-party**
+
+- [ ] Rider **You paid** = driver **Passenger paid**
+- [ ] Rider **Driver earned** = driver **You earned**
+- [ ] CabFair fee (10%) identical on both receipts
+- [ ] Same ride ID and verification code on both sides
+
+#### Ride history
+
+- [ ] Rider home → **Past rides** → completed ride listed (date, route, fare, status badge)
+- [ ] Driver home → **Ride history** → same ride listed
+- [ ] Tap row → receipt matches post-ride view (same totals and proof)
+- [ ] Pull-to-refresh updates the list
+
+#### Payment failed (optional)
+
+Trigger via canister smoke test or a failed capture scenario if available.
+
+- [ ] Receipt shows **Payment could not be completed** banner
+- [ ] Ride still appears in history with **Payment issue** badge
+- [ ] Share text notes payment issue (no false "verified" claim)
+
+---
 
 ### Pre-Release Checklist
 
@@ -308,6 +369,9 @@ actor Test {
 - [ ] Navigate to dropoff
 - [ ] Complete ride
 - [ ] View receipt (verify breakdown math)
+- [ ] **Receipt totals match rider view** (same passenger paid / driver earned / CabFair fee)
+- [ ] Open same receipt from **Ride history**
+- [ ] Share receipt / copy verification code
 
 #### Passenger Flow
 - [ ] Sign up with NFID
@@ -318,7 +382,10 @@ actor Test {
 - [ ] Ride starts
 - [ ] Arrive at destination
 - [ ] View receipt (verify breakdown)
-- [ ] View blockchain proof
+- [ ] **Receipt totals match driver view** (same numbers as rider receipt)
+- [ ] View receipt verified proof (tap to expand, copy code)
+- [ ] Open same receipt from **Past rides**
+- [ ] Share receipt
 
 #### Edge Cases
 - [ ] No drivers available → Show message, offer retry
@@ -344,14 +411,17 @@ actor Test {
 ### Scenario 1: Complete Ride Flow
 ```
 1. Passenger requests ride at (38.88, -77.09)
-2. System finds driver within 15 seconds
-3. Driver accepts
-4. Driver navigates to pickup
-5. Driver arrives, starts ride
-6. Driver navigates to dropoff
-7. Driver completes ride
-8. Both see correct receipt
-9. Receipt stored on ICP with proof
+2. Payment authorized (mock hold) before matching
+3. System finds driver within 15 seconds
+4. Driver accepts
+5. Driver navigates to pickup (external maps)
+6. Driver arrives, starts ride
+7. Driver navigates to dropoff
+8. Driver completes ride — payment captured on-chain
+9. Both see ReceiptScreen (identical fare totals)
+10. Both can Share receipt and Copy verification code
+11. Both open Past rides / Ride history → same receipt from list
+12. Receipt stored on-chain with SHA256 proof
 ```
 
 ### Scenario 2: No Drivers Available
@@ -386,24 +456,23 @@ npx husky install
 npx husky add .husky/pre-commit "npx lint-staged"
 ```
 
-### lint-staged.config.js
+### lint-staged.config.js (actual)
+
 ```javascript
+// frontend/lint-staged.config.js — staged files only
 module.exports = {
-  '*.{ts,tsx}': [
-    'eslint --fix',
-    'prettier --write',
-    'jest --bail --findRelatedTests',
-  ],
+  '*.{ts,tsx}': ['eslint --fix', 'prettier --write'],
   '*.{json,md}': ['prettier --write'],
 };
 ```
 
 ### What Runs Before Every Commit
-1. ESLint (fix auto-fixable issues)
-2. Prettier (format code)
-3. Jest (run related tests)
 
-**If any fail → commit blocked**
+1. **Full-project** `npm run typecheck` (`.husky/pre-commit`)
+2. ESLint + Prettier on **staged** files via lint-staged
+
+Run `npm test` manually after changing fare logic or before merging receipt work.
+
 
 ---
 
@@ -414,8 +483,8 @@ After implementing any feature:
 ```
 1. Does it compile? (npm run typecheck)
 2. Does it lint? (npm run lint)
-3. Do tests pass? (npm test)
-4. Does it work manually? (test on iOS + Android)
+3. Do tests pass? (npm test) — required for fare/receipt changes
+4. Does it work manually? (Phase 3c checklist above for receipt/history)
 5. Does it work in BOTH modes? (driver + rider)
 ```
 

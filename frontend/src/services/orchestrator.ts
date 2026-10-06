@@ -14,15 +14,32 @@ import { Platform } from 'react-native';
 import { findNearestDriver, matchDriver, setNoDriversAvailable } from './icp';
 import { getLocalHost } from '../utils/devHost';
 
+const FETCH_TIMEOUT_MS = 15_000;
+
 function getGpsAggregatorBaseUrl(): string {
   if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_GPS_AGGREGATOR_HTTP_URL) {
     return process.env.EXPO_PUBLIC_GPS_AGGREGATOR_HTTP_URL;
   }
-  // On web with dev proxy: use /gps so requests go through proxy to aggregator
+  // On web with dev proxy: use /gps so requests go through proxy to aggregator.
+  // web:dev runs Expo on 8082 and CORS proxy on 8081 (same pattern as icp.ts).
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location;
+    if (port === '8082') {
+      return `${protocol}//${hostname}:8081/gps`;
+    }
     return `${window.location.origin}/gps`;
   }
   return `http://${getLocalHost()}:3001`;
+}
+
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 interface NearbyDriver {
@@ -55,7 +72,7 @@ export async function runMatching(
   const url = `${baseUrl}/drivers/nearby?lat=${pickup.lat}&lon=${pickup.lon}`;
 
   try {
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (!res.ok) {
       // Aggregator unreachable (e.g. not running) — treat as no drivers
       await setNoDriversAvailable(rideId);
@@ -81,8 +98,13 @@ export async function runMatching(
     await matchDriver(rideId, driverId);
     return { matched: true };
   } catch (err) {
-    // Network error, JSON parse error, etc. — treat as no drivers so user gets a message
-    const message = err instanceof Error ? err.message : String(err);
+    // Network error, JSON parse error, timeout, etc. — treat as no drivers so user gets a message
+    const message =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'GPS aggregator timed out'
+        : err instanceof Error
+          ? err.message
+          : String(err);
     try {
       await setNoDriversAvailable(rideId);
     } catch {
