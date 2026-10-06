@@ -83,13 +83,15 @@ Does this plan look right?
 | `docs/ARCHITECTURE.md` | When added — hybrid storage + data flow (portfolio) |
 | `docs/DECISIONS.md` | When added — ADRs / interview trade-offs |
 | `docs/DEMO.md` | When added — interview demo script |
+| `docs/INTERVIEW_PREP.md` | STAR stories, pitches, dry-run checklist |
+| `docs/RESUME_LINKEDIN.md` | Resume / LinkedIn copy-paste |
 
 ---
 
 ## Current State (UPDATE THIS!)
 
 **Last Updated:** 2026-10-06  
-**Working On:** Portfolio Phase 4 — resume / LinkedIn packaging (PR #3 merged to `main`; tag `portfolio-v1.0`)
+**Working On:** Portfolio Phase 5 — interview prep (STAR scripts in `docs/INTERVIEW_PREP.md`)
 
 ### End-to-end ride loop (verified locally, web)
 
@@ -144,10 +146,10 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 
 **Next Up (portfolio):**
 1. ~~PR #3 merged; tag `portfolio-v1.0` on `main`~~
-2. ~~Employer docs (README, architecture, decisions, demo, API tour)~~
-3. Use **`docs/RESUME_LINKEDIN.md`** — paste into resume / LinkedIn Featured
-4. Optional: screenshots / Loom after a local demo
-5. Phase 5 — rehearse STAR stories from Interview Story Bank
+2. ~~Employer docs + resume/LinkedIn copy~~
+3. **Rehearse** [`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md) (30s pitch + 2 STAR stories cold)
+4. Optional: screenshots / Loom; Phase 6 role-targeted boost
+5. Optional: retag `portfolio-v1.0` after interview-prep commit
 
 ---
 
@@ -174,6 +176,7 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 - [x] `docs/CANISTER_API_TOUR.md` — backend API narrative + smoke map
 - [x] Phase 3 polish — engineering signals in README; payment story depth
 - [x] `docs/RESUME_LINKEDIN.md` — resume bullets + LinkedIn Featured copy
+- [x] `docs/INTERVIEW_PREP.md` — STAR stories, pitches, dry-run checklist
 - [ ] Screenshots or GIF of receipt + history flow
 - [ ] Optional: 2–3 min Loom/video walkthrough
 - [x] Merge PR #3 → `main`; tag `portfolio-v1.0`
@@ -199,7 +202,7 @@ Do **not** build unless explicitly requested for a new direction:
 
 ## Interview Story Bank
 
-Prepare to explain these in 2–3 minutes each (README, resume, interviews):
+Full STAR scripts + pitches: **[`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md)**.
 
 1. **Hybrid architecture** — why receipts on-chain, GPS off-chain, PII never on-chain
 2. **Payment design** — authorize before match, capture on complete, failed capture still completes ride

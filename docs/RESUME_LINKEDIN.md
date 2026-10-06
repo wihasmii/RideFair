@@ -75,6 +75,8 @@ I built CabFair as a portfolio MVP for transparent rideshare pricing — itemize
 | 2 min | Authorize/capture design + why GPS is off-chain |
 | 10 min | Follow `docs/DEMO.md`; deep dive `docs/CANISTER_API_TOUR.md` |
 
+Full scripts: [`INTERVIEW_PREP.md`](INTERVIEW_PREP.md)
+
 ---
 
 ## What not to claim
