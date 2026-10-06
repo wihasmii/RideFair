@@ -41,14 +41,27 @@ const server = http.createServer((req, res) => {
 
 proxy.on('error', (err, req, res) => {
   console.error('[Proxy] Error:', err.message);
-  res.writeHead(502, { 'Content-Type': 'text/plain' });
-  res.end('Proxy error: ' + err.message);
+  if (res.writeHead) {
+    res.writeHead(502, { 'Content-Type': 'text/plain' });
+    res.end('Proxy error: ' + err.message);
+  }
+});
+
+// WebSocket upgrades for driver GPS pings (frontend connects to ws://host:8081/gps)
+server.on('upgrade', (req, socket, head) => {
+  if (req.url?.startsWith('/gps')) {
+    const path = req.url.replace(/^\/gps/, '') || '/';
+    req.url = path;
+    proxy.ws(req, socket, head, { target: GPS_AGGREGATOR });
+    return;
+  }
+  socket.destroy();
 });
 
 server.listen(PROXY_PORT, () => {
   console.log(`[Proxy] CORS proxy running on http://localhost:${PROXY_PORT}`);
   console.log(`[Proxy] /api/* -> ${ICP_REPLICA}`);
-  console.log(`[Proxy] /gps/* -> ${GPS_AGGREGATOR}`);
+  console.log(`[Proxy] /gps/* -> ${GPS_AGGREGATOR} (HTTP + WebSocket)`);
   console.log(`[Proxy] /*     -> http://127.0.0.1:${EXPO_PORT}`);
   console.log(`[Proxy] Run Expo first: npx expo start --web --port ${EXPO_PORT}`);
 });

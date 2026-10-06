@@ -4,11 +4,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { DriverEnRouteScreen } from '../screens/driver/DriverEnRouteScreen';
 import { DriverHomeScreen } from '../screens/driver/DriverHomeScreen';
+import { ReceiptScreen } from '../screens/shared/ReceiptScreen';
+import { RideHistoryScreen } from '../screens/shared/RideHistoryScreen';
 import { useDriverRidesStore } from '../store/useDriverRidesStore';
 
 export type DriverStackParamList = {
   DriverHome: undefined;
   DriverEnRoute: undefined;
+  RideHistory: undefined;
+  Receipt: { rideId: string };
 };
 
 const Stack = createNativeStackNavigator<DriverStackParamList>();
@@ -25,6 +29,8 @@ export function DriverStack(): React.JSX.Element {
     >
       <Stack.Screen name="DriverHome" component={DriverHomeScreen} />
       <Stack.Screen name="DriverEnRoute" component={DriverEnRouteScreen} />
+      <Stack.Screen name="RideHistory" component={RideHistoryScreen} />
+      <Stack.Screen name="Receipt" component={ReceiptScreen} />
     </Stack.Navigator>
   );
 }
