@@ -51,7 +51,20 @@ Rideshare pricing is opaque — drivers and riders rarely see where each dollar 
 | PII (SSN, etc.) | Never on-chain | Privacy |
 | Cards | Stripe (stubbed) | PCI — not implemented in demo |
 
-Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md)
+Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md)
+
+---
+
+## Engineering signals (portfolio)
+
+| Signal | Evidence |
+|--------|----------|
+| End-to-end domain flow | Request → authorize → match → complete → receipt → history |
+| Payment state machine | Mock authorize / capture / release; capture-failure path |
+| Correctness | Jest fare tests (`npm test`) aligned with Motoko fare math |
+| Access control | Participant-only `getRide`; indexed `getMyRides` |
+| Documented trade-offs | 8 ADRs in `docs/DECISIONS.md` |
+| Reproducible demo | README + `docs/DEMO.md` + canister smoke tests |
 
 ---
 
@@ -114,7 +127,7 @@ Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
 3. Both see **ReceiptScreen** (fare breakdown + verification code when captured)  
 4. Open **Past rides** / **Ride history** → same receipt → share / copy proof  
 
-CLI smoke tests: [`cabfair-canisters/docs/smoke_tests.md`](cabfair-canisters/docs/smoke_tests.md)
+CLI smoke tests: [`cabfair-canisters/docs/smoke_tests.md`](cabfair-canisters/docs/smoke_tests.md) · API narrative: [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md)
 
 ---
 
@@ -168,7 +181,7 @@ CabFair/
 ├── frontend/              # Expo React Native + web demo
 ├── cabfair-canisters/     # Motoko canisters + smoke_tests.md
 ├── gps-aggregator/        # Express + WebSocket + PostgreSQL
-├── docs/                  # ARCHITECTURE, DECISIONS, DEMO (+ historical PRD)
+├── docs/                  # ARCHITECTURE, DECISIONS, DEMO, CANISTER_API_TOUR (+ historical PRD)
 ├── agent_docs/            # Agent/dev reference (stack, patterns, testing)
 └── AGENTS.md              # Source of truth (Portfolio Edition)
 ```

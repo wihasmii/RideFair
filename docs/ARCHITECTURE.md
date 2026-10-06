@@ -79,7 +79,42 @@ requestRide
               err → ride still #completed; payment #failed
 ```
 
+### Sequence (happy path)
+
+```mermaid
+sequenceDiagram
+  actor Rider
+  actor Driver
+  participant App as Client / B1 orchestrator
+  participant Ride as ride_canister
+  participant Pay as payment_canister
+  participant GPS as gps-aggregator
+
+  Rider->>Ride: requestRide
+  Ride-->>Rider: ride (#requested) + estimatedFare
+  Rider->>Pay: authorizePayment (est × 1.20)
+  Pay-->>Rider: #authorized
+  App->>GPS: GET /drivers/nearby
+  GPS-->>App: candidates
+  App->>Ride: matchDriver
+  Ride->>Pay: verifyAuthorization / setDriver
+  Ride-->>App: #matched
+  Driver->>Ride: acceptRide
+  Ride-->>Driver: #driverEnRoute
+  Driver->>Ride: startRide
+  Ride-->>Driver: #inProgress
+  Driver->>Ride: completeRide(distance, duration)
+  Ride->>Ride: calculateFare
+  Ride->>Pay: capturePayment
+  Pay-->>Ride: #captured + proof
+  Ride-->>Driver: #completed
+  Rider->>Ride: getRide / getMyRides
+  Rider->>Pay: getPaymentByRideId
+```
+
 Frontend surfaces the same canonical fare (prefer payment fare breakdown → actual → estimate) on rider and driver receipts.
+
+**CLI walkthrough:** [`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md) · narrative tour: [`CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md)
 
 ---
 

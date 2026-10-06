@@ -83,7 +83,7 @@ Both sides:
 
 - `payment_canister` rails; mock vs `#stripe` stub  
 - Inter-canister gate on match/start  
-- Point at [`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)
+- Point at [`docs/CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md) + [`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)
 
 ### Matching
 

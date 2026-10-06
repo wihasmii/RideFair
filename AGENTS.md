@@ -144,11 +144,11 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 **Blocked By:** None technically; live beta blocked by regulatory path (intentional portfolio pivot).
 
 **Next Up (portfolio):**
-1. ~~Top-level **README**~~ — done (role-agnostic, backend lean)
-2. ~~**`docs/ARCHITECTURE.md`** + **`docs/DECISIONS.md`** + **`docs/DEMO.md`**~~ — done
-3. **Demo assets** — screenshots/GIF, optional 2–3 min walkthrough video
-4. **Resume / LinkedIn blurb** — role-targeted bullets (backend lean)
-5. Commit docs + AGENTS.md; merge feature branch → `main`; tag **`portfolio-v1.0`**
+1. ~~Top-level **README**~~ — done
+2. ~~**Architecture / decisions / demo / API tour**~~ — done (Phase 2–3 docs)
+3. **Demo assets** — screenshots/GIF after a local two-browser run (optional Loom)
+4. **Resume / LinkedIn blurb** — backend-lean bullets (Phase 4)
+5. Merge PR #3 → `main` (tag `portfolio-v1.0` already on docs commit; retag after merge if desired)
 
 ---
 
@@ -169,13 +169,15 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 ### Active — Portfolio Polish (Phase 4)
 
 - [x] README (employer-facing quick start + architecture summary)
-- [x] `docs/ARCHITECTURE.md` — hybrid storage diagram + data flow
-- [x] `docs/DECISIONS.md` — 5–8 ADRs (payments, GPS off-chain, matching B1, etc.)
-- [x] `docs/DEMO.md` — interview demo script (two-browser ride)
+- [x] `docs/ARCHITECTURE.md` — hybrid storage + mermaid payment/ride sequence
+- [x] `docs/DECISIONS.md` — 8 ADRs
+- [x] `docs/DEMO.md` — interview demo script
+- [x] `docs/CANISTER_API_TOUR.md` — backend API narrative + smoke map
+- [x] Phase 3 polish — engineering signals in README; payment story depth
 - [ ] Screenshots or GIF of receipt + history flow
 - [ ] Optional: 2–3 min Loom/video walkthrough
 - [ ] Resume + LinkedIn project entry
-- [ ] Merge to `main`; git tag `portfolio-v1.0`
+- [x] PR opened + tag `portfolio-v1.0` pushed (merge to `main` pending)
 
 ### Deferred — Live Product (not portfolio scope)
 
