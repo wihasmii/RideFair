@@ -72,7 +72,7 @@ export function FareBreakdownCard({
         <Text style={styles.deductionValue}>-${fare.insurance.toFixed(2)}</Text>
       </View>
       <View style={styles.lineRow}>
-        <Text style={styles.lineLabel}>CabFair fee (10%)</Text>
+        <Text style={styles.lineLabel}>RideFair fee (10%)</Text>
         <Text style={styles.deductionValue}>-${fare.platformFee.toFixed(2)}</Text>
       </View>
 

@@ -1,4 +1,4 @@
-// Shared application types for CabFair frontend
+// Shared application types for RideFair frontend
 // Keep in sync with backend canister types where relevant.
 
 export type AppMode = 'rider' | 'driver';

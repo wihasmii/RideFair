@@ -31,7 +31,7 @@ export function LoginScreen(): React.JSX.Element {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.logo}>CabFair</Text>
+          <Text style={styles.logo}>RideFair</Text>
           <Text style={styles.tagline}>Transparent rides, fair earnings</Text>
         </View>
 

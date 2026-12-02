@@ -1,4 +1,4 @@
-// Shared types for CabFair canisters
+// Shared types for RideFair canisters
 module {
   // User-related types
   public type UserId = Principal;
