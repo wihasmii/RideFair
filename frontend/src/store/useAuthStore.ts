@@ -281,7 +281,7 @@ export const useAuthStore = create(
       },
     }),
     {
-      name: 'cabfair-auth',
+      name: 'ridefair-auth',
       getStorage: () => storage,
       // Don't persist needsOnboarding - it should be recalculated on each session
       // by checking if the user exists on the canister

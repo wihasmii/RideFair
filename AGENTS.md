@@ -1,8 +1,8 @@
-# AGENTS.md — Master Plan for CabFair (Portfolio Edition)
+# AGENTS.md — Master Plan for RideFair (Portfolio Edition)
 
 ## Project Overview
 
-**App:** CabFair  
+**App:** RideFair  
 **Goal:** Portfolio-grade full-stack project demonstrating transparent rideshare economics, hybrid on-chain/off-chain architecture, and production-shaped engineering (state machines, payments, mobile UX)  
 **Why portfolio (not live beta):** Regulatory and TNC licensing constraints make a real closed beta impractical. The codebase is a **technical MVP** — runnable locally, documented, and interview-ready — not a live transportation network.  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe (stubbed)  
@@ -27,7 +27,7 @@
 
 ## Portfolio Success Criteria
 
-CabFair is **portfolio-ready** when:
+RideFair is **portfolio-ready** when:
 
 | Criterion | Target |
 |-----------|--------|
@@ -100,7 +100,7 @@ Full flow smoke-tested: **request → authorize payment → match → accept →
 
 - **Rider:** `RequestScreen` → `authorizeMockPayment` → `WaitingScreen` (tracking) → `ReceiptScreen` on `#completed`
 - **Driver:** accept → `DriverEnRouteScreen` → complete → `ReceiptScreen`
-- **CLI / canister checks:** `cabfair-canisters/docs/smoke_tests.md` (Tests A–B passed)
+- **CLI / canister checks:** `ridefair-canisters/docs/smoke_tests.md` (Tests A–B passed)
 
 ### Payments & receipts (done)
 
@@ -138,7 +138,7 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 ### Foundation (summary)
 
 - **Frontend** — Expo app in **`frontend/`**; Zustand; RiderStack / DriverStack; NFID auth; mode toggle.
-- **Canisters** — Motoko in **`cabfair-canisters/`**; local `dfx deploy` (mainnet optional for portfolio).
+- **Canisters** — Motoko in **`ridefair-canisters/`**; local `dfx deploy` (mainnet optional for portfolio).
 - **Passenger flow** — Rider home → RequestScreen → authorize + match → WaitingScreen → ReceiptScreen.
 - **Driver flow** — DriverHomeScreen: Go Online, IncomingRideCard → DriverEnRouteScreen → ReceiptScreen.
 - **Branch:** `cursor/phase-3-mock-payments-receipts` (Phase 3c work pushed).
@@ -195,7 +195,7 @@ Do **not** build unless explicitly requested for a new direction:
 - [ ] In-app turn-by-turn navigation
 - [ ] Emergency button / post-ride survey / Sentry
 
-*Original PRD metrics and beta criteria remain in `agent_docs/product_requirements.md` and `docs/CabFair_PRD_MVP_v1.2.md` for historical reference.*
+*Original PRD metrics and beta criteria remain in `agent_docs/product_requirements.md` and `docs/CabFair_PRD_MVP_v1.2.md` for historical reference (product was later renamed RideFair).*
 
 ---
 
@@ -253,7 +253,7 @@ Full STAR scripts + pitches: **[`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md
 - ❌ Do NOT bypass failing tests or pre-commit hooks
 - ❌ Do NOT use deprecated libraries or patterns
 
-### CabFair-Specific
+### RideFair-Specific
 - ❌ Do NOT store PII (SSN, criminal records) on-chain — EVER
 - ❌ Do NOT use crypto jargon in UI ("wallet", "ICP", "canister")
 - ❌ Do NOT implement surge pricing — fixed transparent rates only
@@ -275,7 +275,7 @@ Use this for portfolio demos and smoke verification.
 
 | Terminal | Directory | Command |
 |----------|-----------|---------|
-| 1 — ICP | `cabfair-canisters/` | `dfx start --background` then `dfx deploy` |
+| 1 — ICP | `ridefair-canisters/` | `dfx start --background` then `dfx deploy` |
 | 2 — Web app | `frontend/` | `npm run web:dev` |
 | 3 — GPS | `gps-aggregator/` | `npm run dev` (requires **PostgreSQL** — see `gps-aggregator/.env.example`) |
 
@@ -286,7 +286,7 @@ Open **`http://localhost:8081`** (CORS proxy). `:8081` is the canonical URL for 
 Canister IDs change. Sync before testing:
 
 ```bash
-cd cabfair-canisters
+cd ridefair-canisters
 dfx canister id ride_canister
 dfx canister id payment_canister
 dfx canister id user_canister
@@ -310,7 +310,7 @@ curl "http://localhost:8081/api/v2/status"
 2. **Driver tab** — different identity, Driver mode, approved, **Go Online**.
 3. Complete ride → both see **ReceiptScreen** → open **Past rides** / **Ride history** → share/copy proof.
 
-See `agent_docs/testing.md` → *Phase 3c* and `cabfair-canisters/docs/smoke_tests.md`.
+See `agent_docs/testing.md` → *Phase 3c* and `ridefair-canisters/docs/smoke_tests.md`.
 
 ### 5. Common errors
 
@@ -330,7 +330,7 @@ See `agent_docs/testing.md` → *Phase 3c* and `cabfair-canisters/docs/smoke_tes
 npm run web:dev
 npm run lint && npm run typecheck && npm test
 
-# ICP (from cabfair-canisters/)
+# ICP (from ridefair-canisters/)
 dfx start --background && dfx deploy
 
 # GPS (from gps-aggregator/)

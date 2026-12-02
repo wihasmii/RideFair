@@ -73,7 +73,7 @@ export function OnboardingScreen(): React.JSX.Element {
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.logo}>CabFair</Text>
+            <Text style={styles.logo}>RideFair</Text>
             <Text style={styles.tagline}>Almost there!</Text>
           </View>
 

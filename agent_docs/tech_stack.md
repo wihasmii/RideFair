@@ -1,8 +1,8 @@
-# Tech Stack & Tools — CabFair MVP
+# Tech Stack & Tools — RideFair MVP
 
 ## Overview
 
-CabFair uses a **hybrid architecture**: ICP blockchain for trust/transparency, off-chain services for real-time performance.
+RideFair uses a **hybrid architecture**: ICP blockchain for trust/transparency, off-chain services for real-time performance.
 
 ---
 
@@ -24,7 +24,7 @@ CabFair uses a **hybrid architecture**: ICP blockchain for trust/transparency, o
 
 ### Project Structure
 ```
-cabfair-app/
+ridefair-app/
 ├── App.tsx                    # Entry point
 ├── app.json                   # Expo config
 ├── package.json
@@ -94,7 +94,7 @@ cabfair-app/
 ### Setup Commands
 ```bash
 # Create project
-npx create-expo-app cabfair-app --template expo-template-blank-typescript
+npx create-expo-app ridefair-app --template expo-template-blank-typescript
 
 # Install core dependencies
 npm install zustand @react-navigation/native @react-navigation/native-stack
@@ -127,7 +127,7 @@ npm install -D @types/react @types/react-native eslint prettier
 
 ### Project Structure
 ```
-cabfair-canisters/
+ridefair-canisters/
 ├── dfx.json                 # DFX configuration
 ├── canister_ids.json        # Deployed canister IDs
 │
@@ -193,7 +193,7 @@ cabfair-canisters/
 sh -ci "$(curl -fsSL https://internetcomputer.org/install.sh)"
 
 # Create project
-dfx new cabfair-canisters --type motoko
+dfx new ridefair-canisters --type motoko
 
 # Start local replica
 dfx start --background
@@ -295,7 +295,7 @@ CREATE INDEX idx_updated_at ON driver_locations(updated_at);
 
 ### Android Studio Setup (Required for Android)
 
-CabFair uses `@rnmapbox/maps`, which requires native code — **Expo Go does not support Android**. Use a development build instead.
+RideFair uses `@rnmapbox/maps`, which requires native code — **Expo Go does not support Android**. Use a development build instead.
 
 **1. Install Android Studio**
 - Download from [developer.android.com/studio](https://developer.android.com/studio)

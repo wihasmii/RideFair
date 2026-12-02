@@ -1,4 +1,4 @@
-# Canister Reference — CabFair MVP
+# Canister Reference — RideFair MVP
 
 ## Canister Overview
 

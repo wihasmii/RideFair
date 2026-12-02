@@ -49,7 +49,7 @@ persistent actor RideCanister {
   let DISTANCE_RATE : Float = 2.50;  // per mile
   let TIME_RATE : Float = 0.30;      // per minute
   let TAX_RATE : Float = 0.08;       // DC sales tax 8%
-  let PLATFORM_FEE_RATE : Float = 0.10; // CabFair's 10% cut
+  let PLATFORM_FEE_RATE : Float = 0.10; // RideFair's 10% cut
   let INSURANCE_FIXED : Float = 1.0; // fixed per ride
   let KM_TO_MILES : Float = 0.621371;
 

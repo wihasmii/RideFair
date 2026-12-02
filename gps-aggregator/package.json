@@ -1,7 +1,7 @@
 {
-  "name": "cabfair-gps-aggregator",
+  "name": "ridefair-gps-aggregator",
   "version": "1.0.0",
-  "description": "Off-chain GPS aggregator for CabFair — handles real-time driver locations via WebSocket + PostgreSQL",
+  "description": "Off-chain GPS aggregator for RideFair — handles real-time driver locations via WebSocket + PostgreSQL",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

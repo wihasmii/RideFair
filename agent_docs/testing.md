@@ -1,4 +1,4 @@
-# Testing Strategy — CabFair MVP
+# Testing Strategy — RideFair MVP
 
 ## Testing Philosophy
 
@@ -31,8 +31,8 @@ npm test -- src/utils/__tests__/fare.test.ts
 npm run typecheck
 npm run lint
 
-# Motoko / canister smoke tests (see cabfair-canisters/docs/smoke_tests.md)
-cd ../cabfair-canisters && dfx deploy
+# Motoko / canister smoke tests (see ridefair-canisters/docs/smoke_tests.md)
+cd ../ridefair-canisters && dfx deploy
 ```
 
 ---
@@ -286,7 +286,7 @@ actor Test {
 
 Manual **`dfx canister call`** procedures for **`ride_canister`** ↔ **`payment_canister`** live in:
 
-**[`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)**
+**[`ridefair-canisters/docs/smoke_tests.md`](../ridefair-canisters/docs/smoke_tests.md)**
 
 Run after canister changes or `dfx start --clean`. Covers payment gate, capture, release, and over-hold failure.
 
@@ -328,7 +328,7 @@ Use after implementing or changing receipt/history UI. Full ride loop prerequisi
 
 - [ ] Rider **You paid** = driver **Passenger paid**
 - [ ] Rider **Driver earned** = driver **You earned**
-- [ ] CabFair fee (10%) identical on both receipts
+- [ ] RideFair fee (10%) identical on both receipts
 - [ ] Same ride ID and verification code on both sides
 
 #### Ride history
@@ -369,7 +369,7 @@ Trigger via canister smoke test or a failed capture scenario if available.
 - [ ] Navigate to dropoff
 - [ ] Complete ride
 - [ ] View receipt (verify breakdown math)
-- [ ] **Receipt totals match rider view** (same passenger paid / driver earned / CabFair fee)
+- [ ] **Receipt totals match rider view** (same passenger paid / driver earned / RideFair fee)
 - [ ] Open same receipt from **Ride history**
 - [ ] Share receipt / copy verification code
 

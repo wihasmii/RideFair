@@ -1,4 +1,4 @@
-# Resume & LinkedIn — CabFair (Phase 4)
+# Resume & LinkedIn — RideFair (Phase 4)
 
 Copy/paste packaging for applications. Tone: **role-agnostic with a backend lean**.
 
@@ -8,13 +8,13 @@ Repo: `https://github.com/wihasmii/CabFair` · Tag: `portfolio-v1.0` · Branch: 
 
 ## Elevator pitch (2–3 sentences)
 
-CabFair is a technical MVP exploring transparent rideshare economics: riders and drivers see the same itemized fare, and a mock payment capture produces a verifiable receipt proof. I built a hybrid system — Motoko canisters on ICP for rides and settlement, Node/PostgreSQL for real-time GPS — plus a React Native client with a local web demo. It is intentionally **not** a live TNC; regulatory constraints pushed scope toward a documented, interview-ready portfolio project.
+RideFair is a technical MVP exploring transparent rideshare economics: riders and drivers see the same itemized fare, and a mock payment capture produces a verifiable receipt proof. I built a hybrid system — Motoko canisters on ICP for rides and settlement, Node/PostgreSQL for real-time GPS — plus a React Native client with a local web demo. It is intentionally **not** a live TNC; regulatory constraints pushed scope toward a documented, interview-ready portfolio project.
 
 ---
 
 ## Resume — project block (backend lean)
 
-**CabFair — Transparent Rideshare MVP**  
+**RideFair — Transparent Rideshare MVP**  
 *React Native · TypeScript · Motoko (ICP) · Node.js · PostgreSQL · Mapbox · NFID*
 
 - Designed a **hybrid architecture**: on-chain ride/payment records and receipt proofs; off-chain WebSocket + PostgreSQL for real-time GPS (cost/latency trade-off).
@@ -45,9 +45,9 @@ Keep bullets 1–2; swap bullet 3–4 for:
 
 ## LinkedIn — About / Featured blurb
 
-**Featured project: CabFair**
+**Featured project: RideFair**
 
-I built CabFair as a portfolio MVP for transparent rideshare pricing — itemized fares and verifiable receipts — after regulatory constraints made a live closed beta impractical.
+I built RideFair as a portfolio MVP for transparent rideshare pricing — itemized fares and verifiable receipts — after regulatory constraints made a live closed beta impractical.
 
 **Highlights**
 - Hybrid design: Motoko canisters for rides & settlement; Node + Postgres for GPS

@@ -1,8 +1,8 @@
-# CLAUDE.md — Claude Code Configuration for CabFair
+# CLAUDE.md — Claude Code Configuration for RideFair
 
 ## Project Context
 
-**App:** CabFair — Decentralized rideshare with transparent driver earnings  
+**App:** RideFair — Decentralized rideshare with transparent driver earnings  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL | Mapbox | NFID | Stripe  
 **Stage:** MVP Development (Phase 1)  
 **User Level:** Intermediate (C) — Learning while building, strong CS fundamentals

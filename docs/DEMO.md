@@ -1,6 +1,6 @@
-# Demo Script — CabFair (Interview)
+# Demo Script — RideFair (Interview)
 
-Use this to walk a reviewer through CabFair in ~10 minutes. Prefer **web** at `http://localhost:8081`.
+Use this to walk a reviewer through RideFair in ~10 minutes. Prefer **web** at `http://localhost:8081`.
 
 Prerequisites: services running (see [README](../README.md) Quick start). Two browser profiles (or normal + incognito).
 
@@ -8,7 +8,7 @@ Prerequisites: services running (see [README](../README.md) Quick start). Two br
 
 ## 0. Cold open (30 seconds)
 
-> “CabFair is a technical MVP for transparent rideshare economics. Riders and drivers see the same itemized fare, and after a mock payment capture you get a verification code — a hash of the receipt. It’s not a live TNC: payments are mocked, everything runs locally, and I pivoted from closed-beta plans because of regulatory constraints.”
+> “RideFair is a technical MVP for transparent rideshare economics. Riders and drivers see the same itemized fare, and after a mock payment capture you get a verification code — a hash of the receipt. It’s not a live TNC: payments are mocked, everything runs locally, and I pivoted from closed-beta plans because of regulatory constraints.”
 
 Optional whiteboard: hybrid diagram in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -68,7 +68,7 @@ Driver:
 
 Both sides:
 
-1. **ReceiptScreen** — identical totals, CabFair fee 10%, driver earnings  
+1. **ReceiptScreen** — identical totals, RideFair fee 10%, driver earnings  
 2. Driver callout vs industry take (if driver mode)  
 3. **Copy verification code** / expand proof / **Share receipt**  
 4. Home → **Past rides** / **Ride history** → reopen receipt  
@@ -83,7 +83,7 @@ Both sides:
 
 - `payment_canister` rails; mock vs `#stripe` stub  
 - Inter-canister gate on match/start  
-- Point at [`docs/CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md) + [`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md)
+- Point at [`docs/CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md) + [`ridefair-canisters/docs/smoke_tests.md`](../ridefair-canisters/docs/smoke_tests.md)
 
 ### Matching
 

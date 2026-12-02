@@ -1,4 +1,4 @@
-# Interview Prep — CabFair (Phase 5)
+# Interview Prep — RideFair (Phase 5)
 
 Practice kit for behavioral + technical interviews. Pair with [`DEMO.md`](DEMO.md) and [`CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md).
 
@@ -8,7 +8,7 @@ Practice kit for behavioral + technical interviews. Pair with [`DEMO.md`](DEMO.m
 
 ## 30-second pitch
 
-> CabFair is a portfolio MVP for transparent rideshare economics. Riders and drivers see the same itemized fare, and after a mock payment capture you get a verification hash on the receipt. I used Motoko canisters on ICP for rides and settlement, and Node plus Postgres for live GPS — because real-time location doesn’t belong on-chain. It’s not a live TNC; I pivoted from closed-beta plans because of regulatory constraints and focused on a production-shaped system I can demo and explain.
+> RideFair is a portfolio MVP for transparent rideshare economics. Riders and drivers see the same itemized fare, and after a mock payment capture you get a verification hash on the receipt. I used Motoko canisters on ICP for rides and settlement, and Node plus Postgres for live GPS — because real-time location doesn’t belong on-chain. It’s not a live TNC; I pivoted from closed-beta plans because of regulatory constraints and focused on a production-shaped system I can demo and explain.
 
 ---
 
