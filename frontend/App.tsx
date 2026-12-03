@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 
 import { initMapbox } from '@/utils/initMapbox';
 import { AppNavigator } from './src/navigation/AppNavigator';
@@ -19,7 +19,6 @@ export default function App(): React.JSX.Element {
   const needsOnboarding = useAuthStore(s => s.needsOnboarding);
   const needsDriverApplication = useAuthStore(s => s.needsDriverApplication);
   const initialize = useAuthStore(s => s.initialize);
-  const logout = useAuthStore(s => s.logout);
   const mode = useAppModeStore(state => state.mode);
 
   // Initialize Mapbox access token (native only; web skips to avoid mapbox-gl.css bundling)
@@ -87,25 +86,11 @@ export default function App(): React.JSX.Element {
     );
   }
 
-  const handleLogout = (): void => {
-    logout();
-  };
-
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.container, { backgroundColor: BACKGROUND_LIGHT }]}>
         <View style={[styles.modeBanner, { backgroundColor: isRider ? RIDER_BLUE : DRIVER_GREEN }]}>
           <Text style={styles.modeText}>{isRider ? 'Rider mode' : 'Driver mode'}</Text>
-        </View>
-
-        <View style={styles.signOutRow}>
-          <TouchableOpacity
-            onPress={handleLogout}
-            style={styles.signOutButton}
-            accessibilityLabel="Sign out"
-          >
-            <Text style={styles.signOutText}>Sign out</Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.navContainer}>
@@ -146,18 +131,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
     textAlign: 'center',
-  },
-  signOutRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  signOutButton: {
-    paddingVertical: 4,
-  },
-  signOutText: {
-    fontSize: 14,
-    color: '#616161',
   },
   navContainer: {
     flex: 1,
