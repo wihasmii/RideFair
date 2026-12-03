@@ -21,6 +21,7 @@ import {
   isDevMode,
 } from '../services/auth';
 import { fetchUser as icpFetchUser, createUser as icpCreateUser } from '../services/icp';
+import { useAppModeStore } from './useAppModeStore';
 import { useDriverRidesStore } from './useDriverRidesStore';
 import { useDriverStore } from './useDriverStore';
 
@@ -117,6 +118,7 @@ export const useAuthStore = create(
 
                 if (canisterUser) {
                   console.log('[Auth Store] User profile loaded from canister');
+                  useAppModeStore.getState().setMode('rider');
                   set({
                     isAuthenticated: true,
                     user: canisterUser,
@@ -208,6 +210,7 @@ export const useAuthStore = create(
               if (canisterUser) {
                 // Existing user - fully authenticated
                 console.log('[Auth Store] Existing user found on canister');
+                useAppModeStore.getState().setMode('rider');
                 set({
                   isAuthenticated: true,
                   user: canisterUser,
@@ -296,6 +299,7 @@ export const useAuthStore = create(
       },
 
       completeDriverApplication: () => {
+        useAppModeStore.getState().setMode('rider');
         set({ needsDriverApplication: false });
       },
 
