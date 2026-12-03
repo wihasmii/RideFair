@@ -21,7 +21,6 @@ export default function App(): React.JSX.Element {
   const initialize = useAuthStore(s => s.initialize);
   const logout = useAuthStore(s => s.logout);
   const mode = useAppModeStore(state => state.mode);
-  const toggleMode = useAppModeStore(state => state.toggleMode);
 
   // Initialize Mapbox access token (native only; web skips to avoid mapbox-gl.css bundling)
   useEffect(() => {
@@ -99,13 +98,12 @@ export default function App(): React.JSX.Element {
           <Text style={styles.modeText}>{isRider ? 'Rider mode' : 'Driver mode'}</Text>
         </View>
 
-        <View style={styles.toggleRow}>
-          <TouchableOpacity onPress={toggleMode} style={styles.toggleButton}>
-            <Text style={styles.toggleButtonText}>
-              Switch to {isRider ? 'Driver' : 'Rider'} mode
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleLogout} style={styles.signOutButton}>
+        <View style={styles.signOutRow}>
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={styles.signOutButton}
+            accessibilityLabel="Sign out"
+          >
             <Text style={styles.signOutText}>Sign out</Text>
           </TouchableOpacity>
         </View>
@@ -149,24 +147,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-  toggleRow: {
+  signOutRow: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
     alignItems: 'center',
-    gap: 12,
-  },
-  toggleButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#212121',
-  },
-  toggleButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
   signOutButton: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
   signOutText: {
     fontSize: 14,
