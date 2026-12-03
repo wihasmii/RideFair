@@ -22,6 +22,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { IncomingRideCard } from '../../components/driver/IncomingRideCard';
 import { DemoLocationBar } from '../../components/common/DemoLocationBar';
 import { Map } from '../../components/common/Map';
+import { ModeToggle } from '../../components/common/ModeToggle';
 import * as gpsAggregator from '../../services/gpsAggregator';
 import {
   getCurrentPosition,
@@ -222,10 +223,15 @@ export function DriverHomeScreen(): React.JSX.Element {
           </View>
         ) : !driverProfile ? (
           <View style={styles.stateContent}>
-            <Text style={styles.stateTitle}>Apply to Drive</Text>
-            <Text style={styles.stateSubtitle}>
-              Create a driver profile to start accepting ride requests.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={styles.stateTitle}>Apply to Drive</Text>
+                <Text style={styles.stateSubtitle}>
+                  Create a driver profile to start accepting ride requests.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
             <TouchableOpacity
               style={[styles.button, styles.buttonPrimary]}
               onPress={() => setShowApplyForm(true)}
@@ -237,39 +243,54 @@ export function DriverHomeScreen(): React.JSX.Element {
           </View>
         ) : driverProfile.backgroundCheckStatus === 'pending' ? (
           <View style={styles.stateContent}>
-            <Text style={styles.stateTitle}>Pending Approval</Text>
-            <Text style={styles.stateSubtitle}>
-              Your background check is in progress. You'll be notified when you're approved to go
-              online.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={styles.stateTitle}>Pending Approval</Text>
+                <Text style={styles.stateSubtitle}>
+                  Your background check is in progress. You'll be notified when you're approved to
+                  go online.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
           </View>
         ) : driverProfile.backgroundCheckStatus === 'rejected' ? (
           <View style={styles.stateContent}>
-            <Text style={[styles.stateTitle, styles.stateTitleError]}>Not Approved</Text>
-            <Text style={styles.stateSubtitle}>
-              Your application was not approved. Contact support for details.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={[styles.stateTitle, styles.stateTitleError]}>Not Approved</Text>
+                <Text style={styles.stateSubtitle}>
+                  Your application was not approved. Contact support for details.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
           </View>
         ) : (
           <View style={styles.stateContent}>
             <View style={styles.toggleRow}>
-              <Text style={styles.toggleLabel}>
-                {driverProfile.isOnline ? "You're online" : 'Go online'}
-              </Text>
-              <Switch
-                value={driverProfile.isOnline}
-                onValueChange={handleToggleOnline}
-                disabled={isLoading}
-                trackColor={{ false: '#E0E0E0', true: DRIVER_GREEN }}
-                thumbColor="#FFFFFF"
-                accessibilityLabel="Toggle online status"
-              />
+              <View style={styles.onlineBlock}>
+                <View style={styles.onlineRow}>
+                  <Text style={styles.toggleLabel}>
+                    {driverProfile.isOnline ? "You're online" : 'Go online'}
+                  </Text>
+                  <Switch
+                    value={driverProfile.isOnline}
+                    onValueChange={handleToggleOnline}
+                    disabled={isLoading}
+                    trackColor={{ false: '#E0E0E0', true: DRIVER_GREEN }}
+                    thumbColor="#FFFFFF"
+                    accessibilityLabel="Toggle online status"
+                  />
+                </View>
+                <Text style={styles.toggleHint}>
+                  {driverProfile.isOnline
+                    ? 'Waiting for ride requests...'
+                    : 'Turn on to receive ride requests.'}
+                </Text>
+              </View>
+              <ModeToggle />
             </View>
-            <Text style={styles.toggleHint}>
-              {driverProfile.isOnline
-                ? 'Waiting for ride requests...'
-                : 'Turn on to receive ride requests.'}
-            </Text>
           </View>
         )}
 
@@ -465,10 +486,31 @@ const styles = StyleSheet.create({
     color: '#616161',
     lineHeight: 20,
   },
+  panelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  panelCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
+  },
+  onlineBlock: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  onlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
   toggleLabel: {
     fontSize: 18,

@@ -11,6 +11,7 @@ import { FareEstimateCard } from '../../components/common/FareEstimateCard';
 import { DestinationSearch } from '../../components/common/DestinationSearch';
 import { DemoLocationBar } from '../../components/common/DemoLocationBar';
 import { Map } from '../../components/common/Map';
+import { ModeToggle } from '../../components/common/ModeToggle';
 import {
   getCurrentPosition,
   requestPermissions,
@@ -161,12 +162,17 @@ export function RiderHomeScreen(): React.JSX.Element {
       </View>
 
       <View style={styles.searchBar}>
-        <Text style={styles.searchLabel}>Where to?</Text>
-        <DestinationSearch
-          userLocation={userLocation}
-          onSelect={handleDestinationSelect}
-          selectedAddress={dropoff?.address}
-        />
+        <View style={styles.searchRow}>
+          <View style={styles.searchMain}>
+            <Text style={styles.searchLabel}>Where to?</Text>
+            <DestinationSearch
+              userLocation={userLocation}
+              onSelect={handleDestinationSelect}
+              selectedAddress={dropoff?.address}
+            />
+          </View>
+          <ModeToggle />
+        </View>
       </View>
 
       {estimatedFare && (
@@ -243,6 +249,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 4,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  searchMain: {
+    flex: 1,
+    minWidth: 0,
   },
   searchLabel: {
     fontSize: 14,
