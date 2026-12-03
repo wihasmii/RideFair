@@ -553,14 +553,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
   },
-  buttonDisabled: {
-    backgroundColor: '#E0E0E0',
-  },
-  buttonTextDisabled: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#9E9E9E',
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
