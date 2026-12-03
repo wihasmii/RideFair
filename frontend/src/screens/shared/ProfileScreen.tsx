@@ -57,6 +57,7 @@ export function ProfileScreen(): React.JSX.Element {
   const accent = mode === 'driver' ? DRIVER_GREEN : RIDER_BLUE;
   const user = useAuthStore(s => s.user);
   const refreshUser = useAuthStore(s => s.refreshUser);
+  const logout = useAuthStore(s => s.logout);
   const driverProfile = useDriverStore(s => s.driverProfile);
   const fetchDriverProfile = useDriverStore(s => s.fetchDriverProfile);
   const driverLoading = useDriverStore(s => s.isLoading);
@@ -130,6 +131,17 @@ export function ProfileScreen(): React.JSX.Element {
               )}
             </View>
           ) : null}
+
+          <TouchableOpacity
+            style={styles.signOutButton}
+            onPress={() => {
+              void logout();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+          >
+            <Text style={styles.signOutText}>Sign out</Text>
+          </TouchableOpacity>
         </ScrollView>
       )}
     </SafeAreaView>
@@ -222,5 +234,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#616161',
     textAlign: 'center',
+  },
+  signOutButton: {
+    marginTop: 28,
+    alignItems: 'center',
+    paddingVertical: 14,
+  },
+  signOutText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#C62828',
   },
 });
