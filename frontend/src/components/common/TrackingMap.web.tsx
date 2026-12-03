@@ -44,10 +44,21 @@ export function TrackingMap(props: TrackingMapProps): React.JSX.Element {
           center: [center.lon, center.lat],
           zoom: 13,
         });
+        const resize = (): void => {
+          map.resize();
+        };
         map.on('load', () => {
+          resize();
           if (!cancelled) setReady(true);
         });
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+        if (hostRef.current) observer?.observe(hostRef.current);
+        window.addEventListener('resize', resize);
         mapRef.current = map;
+        (hostRef.current as HTMLDivElement & { _mapCleanup?: () => void })._mapCleanup = () => {
+          observer?.disconnect();
+          window.removeEventListener('resize', resize);
+        };
       })
       .catch(() => {
         if (!cancelled) setError('Map failed to load');
@@ -55,6 +66,8 @@ export function TrackingMap(props: TrackingMapProps): React.JSX.Element {
 
     return () => {
       cancelled = true;
+      const host = hostRef.current as (HTMLDivElement & { _mapCleanup?: () => void }) | null;
+      host?._mapCleanup?.();
       markersRef.current.forEach(marker => marker.remove());
       markersRef.current = [];
       mapRef.current?.remove();

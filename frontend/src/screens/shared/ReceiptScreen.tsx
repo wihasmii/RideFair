@@ -20,6 +20,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { FareBreakdownCard } from '../../components/common/FareBreakdownCard';
 import { getPaymentByRideId, getRide } from '../../services/icp';
 import { useAppModeStore } from '../../store/useAppModeStore';
+import { useDriverRidesStore } from '../../store/useDriverRidesStore';
+import { useRideStore } from '../../store/useRideStore';
 import { DRIVER_GREEN, RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
 import type { PaymentRecord, Ride } from '../../types';
 import {
@@ -80,6 +82,10 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
   }, [shareMessage]);
 
   const handleDone = (): void => {
+    useRideStore.getState().clearActiveRide();
+    useRideStore.getState().setDropoff(null);
+    useRideStore.getState().setEstimatedFare(null);
+    useDriverRidesStore.getState().reset();
     navigation.popToTop();
   };
 
