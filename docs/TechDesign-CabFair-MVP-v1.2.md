@@ -6,6 +6,8 @@
 **Timeline:** 5 months (Mar-Jul 2026)  
 **Budget:** $1,200-1,800 total
 
+> **Rename note (historical doc):** The product was later renamed from **CabFair** to **RideFair**. This tech design is preserved under its original name and wording for history; current branding lives in README, AGENTS.md, and the app UI.
+
 ---
 
 ## 📝 Revision History

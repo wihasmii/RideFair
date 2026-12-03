@@ -1,8 +1,8 @@
-# Project Brief — CabFair MVP
+# Project Brief — RideFair MVP
 
 ## Product Vision
 
-**One-liner:** CabFair is a decentralized rideshare platform that reduces driver take rates from 40-65% to 10-20% through radical transparency and blockchain-verified receipts.
+**One-liner:** RideFair is a decentralized rideshare platform that reduces driver take rates from 40-65% to 10-20% through radical transparency and blockchain-verified receipts.
 
 **Core Value Proposition:**
 - **Drivers:** Earn $15-17 per $20 ride instead of $8-10 (70%+ increase)

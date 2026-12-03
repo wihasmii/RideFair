@@ -1,4 +1,4 @@
-# Code Patterns & Standards — CabFair MVP
+# Code Patterns & Standards — RideFair MVP
 
 ## TypeScript Conventions
 
@@ -185,7 +185,7 @@ export const useStore = create<AppState>()(
       setError: (error) => set({ error }),
     }),
     {
-      name: 'cabfair-storage',
+      name: 'ridefair-storage',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         // Only persist these fields
@@ -242,7 +242,7 @@ export function PassengerHomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>CabFair</Text>
+        <Text style={styles.title}>RideFair</Text>
         <ModeToggle />
       </View>
       

@@ -47,7 +47,7 @@ function getIcpHost(): string {
 }
 
 // Canister IDs — assigned by dfx on first deploy
-// Run `dfx canister id <canister_name>` from cabfair-canisters/ to get IDs
+// Run `dfx canister id <canister_name>` from ridefair-canisters/ to get IDs
 const CANISTER_IDS = {
   user_canister: 'ulvla-h7777-77774-qaacq-cai',
   driver_canister: 'uxrrr-q7777-77774-qaaaq-cai',
@@ -507,7 +507,7 @@ interface PaymentCanisterActor {
 // ============================================================================
 
 // Storage key for dev identity
-const DEV_IDENTITY_KEY = 'cabfair_session_key';
+const DEV_IDENTITY_KEY = 'ridefair_session_key';
 
 /**
  * Get the current identity for canister calls.

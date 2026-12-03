@@ -1,4 +1,4 @@
-# Product Requirements — CabFair MVP
+# Product Requirements — RideFair MVP
 
 *Extracted from PRD v1.2 — Reference for feature implementation*
 
@@ -9,7 +9,7 @@
 ### Feature 1: Unified Account System with Driver/Rider Modes
 
 **User Story:**
-> "As a CabFair user, I want one account that lets me drive when I want to earn and ride when I need transportation, so I don't need multiple apps."
+> "As a RideFair user, I want one account that lets me drive when I want to earn and ride when I need transportation, so I don't need multiple apps."
 
 **Functional Requirements:**
 - Single unified profile (name, photo, payment method, payout method)
@@ -35,7 +35,7 @@
 ### Feature 2: Driver Onboarding & Background Check Integration
 
 **User Story:**
-> "As a prospective driver, I want to upgrade my account to driver status and get approved quickly so I can start earning on CabFair within a week."
+> "As a prospective driver, I want to upgrade my account to driver status and get approved quickly so I can start earning on RideFair within a week."
 
 **Functional Requirements:**
 - "Want to Drive?" banner in Rider Mode
@@ -165,7 +165,7 @@ Base Fare              $20.00
 DEDUCTIONS:
 DC Sales Tax (8%)      -$1.60
 Insurance Coverage     -$1.00
-CabFair Fee (10%)      -$2.00
+RideFair Fee (10%)      -$2.00
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 DRIVER EARNED:         $15.40
                        (77%)

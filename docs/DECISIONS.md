@@ -1,4 +1,4 @@
-# Architecture Decisions — CabFair
+# Architecture Decisions — RideFair
 
 Short ADR-style notes for interviews. Each entry: **context → decision → consequences**.
 
@@ -78,6 +78,6 @@ Short ADR-style notes for interviews. Each entry: **context → decision → con
 
 **Context:** TNC / regulatory barriers block a credible live beta in the near term.
 
-**Decision:** Treat CabFair as a documented technical MVP: mock payments, local infra, honest scope in AGENTS.md + README.
+**Decision:** Treat RideFair as a documented technical MVP: mock payments, local infra, honest scope in AGENTS.md + README.
 
 **Consequences:** Success bar = runnable demo + architecture clarity + tests — not 20 city rides. Live-ops features (Checkr, push, TestFlight cohort) explicitly deferred.

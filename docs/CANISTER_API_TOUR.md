@@ -1,6 +1,6 @@
-# Canister API Tour — CabFair
+# Canister API Tour — RideFair
 
-Backend-leaning walkthrough of the settlement path. For copy-paste `dfx` commands and pass/fail expectations, use [`../cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md).
+Backend-leaning walkthrough of the settlement path. For copy-paste `dfx` commands and pass/fail expectations, use [`../ridefair-canisters/docs/smoke_tests.md`](../ridefair-canisters/docs/smoke_tests.md).
 
 ---
 
@@ -69,4 +69,4 @@ Run after every payment or ride canister change, and after `dfx start --clean` +
 - [ARCHITECTURE.md](ARCHITECTURE.md) — diagrams + sequence  
 - [DECISIONS.md](DECISIONS.md) — ADRs 2–4 (payments)  
 - [DEMO.md](DEMO.md) — UI-level interview script  
-- [smoke_tests.md](../cabfair-canisters/docs/smoke_tests.md) — CLI checklist  
+- [smoke_tests.md](../ridefair-canisters/docs/smoke_tests.md) — CLI checklist  

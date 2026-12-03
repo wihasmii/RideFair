@@ -1,12 +1,12 @@
-# Architecture — CabFair
+# Architecture — RideFair
 
-Short technical overview for reviewers and interviews. For product history see [`CabFair_PRD_MVP_v1.2.md`](CabFair_PRD_MVP_v1.2.md). For *why* choices were made see [`DECISIONS.md`](DECISIONS.md).
+Short technical overview for reviewers and interviews. For product history see [`CabFair_PRD_MVP_v1.2.md`](CabFair_PRD_MVP_v1.2.md) (historical name; product is now RideFair). For *why* choices were made see [`DECISIONS.md`](DECISIONS.md).
 
 ---
 
 ## 1. Hybrid placement
 
-CabFair splits trust-sensitive data from real-time data:
+RideFair splits trust-sensitive data from real-time data:
 
 ```text
                     TRUST / AUDIT                         REAL-TIME / COST
@@ -114,7 +114,7 @@ sequenceDiagram
 
 Frontend surfaces the same canonical fare (prefer payment fare breakdown → actual → estimate) on rider and driver receipts.
 
-**CLI walkthrough:** [`cabfair-canisters/docs/smoke_tests.md`](../cabfair-canisters/docs/smoke_tests.md) · narrative tour: [`CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md)
+**CLI walkthrough:** [`ridefair-canisters/docs/smoke_tests.md`](../ridefair-canisters/docs/smoke_tests.md) · narrative tour: [`CANISTER_API_TOUR.md`](CANISTER_API_TOUR.md)
 
 ---
 

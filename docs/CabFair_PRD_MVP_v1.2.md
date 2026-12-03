@@ -5,6 +5,8 @@
 **Owner:** CabFair Founder  
 **Target Market:** Washington DC Metro Area
 
+> **Rename note (historical doc):** The product was later renamed from **CabFair** to **RideFair**. This PRD is preserved under its original name and wording for history; current branding lives in README, AGENTS.md, and the app UI.
+
 **REVISION NOTES (v1.2):** Corrected GPS block time explanation - ICP is fast enough, but hybrid architecture needed for cost/battery/UX reasons.
 
 **REVISION NOTES (v1.1):** This version corrects the architecture to use a single unified app for both drivers and riders (like early Uber), rather than separate apps.

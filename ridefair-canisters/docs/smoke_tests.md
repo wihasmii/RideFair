@@ -1,6 +1,6 @@
-# Canister Smoke Tests — CabFair
+# Canister Smoke Tests — RideFair
 
-Manual **`dfx canister call`** checklist for local replica testing. Run from **`cabfair-canisters/`**.
+Manual **`dfx canister call`** checklist for local replica testing. Run from **`ridefair-canisters/`**.
 
 **Scope:** `ride_canister` ↔ `payment_canister` integration (Phase 3a). Frontend and GPS aggregator are out of scope here.
 
@@ -9,7 +9,7 @@ Manual **`dfx canister call`** checklist for local replica testing. Run from **`
 ## Prerequisites
 
 ```bash
-cd cabfair-canisters
+cd ridefair-canisters
 dfx ping                    # replica_health_status: "healthy"
 dfx deploy ride_canister
 dfx deploy payment_canister

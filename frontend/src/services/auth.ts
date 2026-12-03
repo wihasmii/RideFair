@@ -16,13 +16,13 @@ import * as SecureStore from 'expo-secure-store';
 import { Ed25519KeyIdentity, DelegationChain, DelegationIdentity } from '@dfinity/identity';
 
 // Storage keys
-const SESSION_KEY_STORAGE = 'cabfair_session_key';
-const DELEGATION_STORAGE = 'cabfair_delegation';
-const DEV_AUTH_STORAGE = 'cabfair_dev_auth';
+const SESSION_KEY_STORAGE = 'ridefair_session_key';
+const DELEGATION_STORAGE = 'ridefair_delegation';
+const DEV_AUTH_STORAGE = 'ridefair_dev_auth';
 
 // NFID configuration (for native flow)
 const NFID_ORIGIN = 'https://nfid.one';
-const APP_NAME = 'CabFair';
+const APP_NAME = 'RideFair';
 
 // Deep link scheme configured in app.json
 const CALLBACK_URL = Linking.createURL('auth');
