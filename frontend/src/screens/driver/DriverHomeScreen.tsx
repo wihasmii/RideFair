@@ -224,9 +224,12 @@ export function DriverHomeScreen(): React.JSX.Element {
 
       <View style={styles.card}>
         {isLoading && !driverProfile ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={DRIVER_GREEN} />
-            <Text style={styles.loadingLabel}>Loading driver status...</Text>
+          <View style={styles.panelHeader}>
+            <View style={[styles.panelCopy, styles.loadingRow]}>
+              <ActivityIndicator size="small" color={DRIVER_GREEN} />
+              <Text style={styles.loadingLabel}>Loading driver status...</Text>
+            </View>
+            <ModeToggle />
           </View>
         ) : !driverProfile ? (
           <View style={styles.stateContent}>
