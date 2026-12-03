@@ -14,6 +14,7 @@ import { Map } from '../../components/common/Map';
 import { ModeToggle } from '../../components/common/ModeToggle';
 import {
   getCurrentPosition,
+  getLastKnownPosition,
   requestPermissions,
   type Coordinates,
   type GetLocationResult,
@@ -32,9 +33,10 @@ type Nav = NativeStackNavigationProp<RiderStackParamList, 'RiderHome'>;
 
 export function RiderHomeScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
-  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [initialLocation] = useState(getLastKnownPosition);
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(initialLocation);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(initialLocation === null);
   const [isFetchingFare, setIsFetchingFare] = useState(false);
 
   const dropoff = useRideStore(s => s.dropoff);
@@ -73,8 +75,8 @@ export function RiderHomeScreen(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    void fetchLocation();
-  }, [fetchLocation]);
+    void fetchLocation(initialLocation !== null);
+  }, [fetchLocation, initialLocation]);
 
   const estimateFareFrom = useCallback(
     async (from: Coordinates, to: { lat: number; lon: number }) => {

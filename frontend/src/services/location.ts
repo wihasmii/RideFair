@@ -28,6 +28,16 @@ export interface LocationErrorResult {
 
 export type GetLocationResult = LocationResult | LocationErrorResult;
 
+let lastKnownPosition: Coordinates | null = null;
+
+/**
+ * Best position available without waiting: the demo override, else the last
+ * successful fix this session. Lets a remounted map open in the right place.
+ */
+export function getLastKnownPosition(): Coordinates | null {
+  return getDemoLocation() ?? lastKnownPosition;
+}
+
 /**
  * Request location permission (when in use).
  * Returns true if granted, false otherwise.
@@ -65,13 +75,11 @@ export async function getCurrentPosition(): Promise<GetLocationResult> {
       accuracy: Location.Accuracy.Balanced,
     });
 
-    return {
-      ok: true,
-      coords: {
-        lat: location.coords.latitude,
-        lon: location.coords.longitude,
-      },
+    lastKnownPosition = {
+      lat: location.coords.latitude,
+      lon: location.coords.longitude,
     };
+    return { ok: true, coords: lastKnownPosition };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (message.includes('permission') || message.includes('denied')) {
