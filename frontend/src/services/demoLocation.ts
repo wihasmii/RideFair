@@ -12,9 +12,9 @@ import type { Coordinates } from './location';
 const STORAGE_KEY = 'ridefair.demoLocation';
 const EVENT = 'ridefair-demo-location';
 
-/** ~0.5 km north-northwest — same or neighboring geohash cell as the landmark. */
-const NEAR_LAT_OFFSET = 0.004;
-const NEAR_LON_OFFSET = -0.002;
+/** ~0.55 km north-northwest — same or neighboring geohash cell as the landmark. */
+const NEAR_LAT_OFFSET = 0.0045;
+const NEAR_LON_OFFSET = -0.0025;
 
 export type DemoLocationRole = 'rider' | 'driver';
 
