@@ -35,6 +35,7 @@ export function OnboardingScreen(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
 
   const handleContinue = async (): Promise<void> => {
+    if (isLoading) return;
     setError(null);
 
     // Basic validation
@@ -57,6 +58,10 @@ export function OnboardingScreen(): React.JSX.Element {
     if (!success) {
       setError('Something went wrong. Please try again.');
     }
+  };
+
+  const submitFromKeyboard = (): void => {
+    void handleContinue();
   };
 
   const handleSignOut = (): void => {
@@ -100,6 +105,8 @@ export function OnboardingScreen(): React.JSX.Element {
                   autoCapitalize="words"
                   autoComplete="name"
                   editable={!isLoading}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
 
@@ -115,6 +122,8 @@ export function OnboardingScreen(): React.JSX.Element {
                   autoCapitalize="none"
                   autoComplete="email"
                   editable={!isLoading && !signInEmail}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
 
@@ -129,6 +138,8 @@ export function OnboardingScreen(): React.JSX.Element {
                   keyboardType="phone-pad"
                   autoComplete="tel"
                   editable={!isLoading}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
             </View>

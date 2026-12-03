@@ -2,9 +2,10 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, Animated } from 'react-native';
 
 import { initMapbox } from '@/utils/initMapbox';
+import { useModeTransition } from './src/hooks/useModeTransition';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthStack } from './src/navigation/AuthStack';
 import { OnboardingScreen } from './src/screens/shared/OnboardingScreen';
@@ -18,6 +19,7 @@ export default function App(): React.JSX.Element {
   const needsOnboarding = useAuthStore(s => s.needsOnboarding);
   const initialize = useAuthStore(s => s.initialize);
   const mode = useAppModeStore(state => state.mode);
+  const modeProgress = useModeTransition(mode);
 
   // Initialize Mapbox access token (native only; web skips to avoid mapbox-gl.css bundling)
   useEffect(() => {
@@ -36,6 +38,10 @@ export default function App(): React.JSX.Element {
   }, [initialize]);
 
   const isRider = mode === 'rider';
+  const bannerColor = modeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [RIDER_BLUE, DRIVER_GREEN],
+  });
 
   // Show loading state while checking for existing session.
   // Guard on isLoading alone — initialize() sets isAuthenticated before it
@@ -77,9 +83,9 @@ export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.container, { backgroundColor: BACKGROUND_LIGHT }]}>
-        <View style={[styles.modeBanner, { backgroundColor: isRider ? RIDER_BLUE : DRIVER_GREEN }]}>
+        <Animated.View style={[styles.modeBanner, { backgroundColor: bannerColor }]}>
           <Text style={styles.modeText}>{isRider ? 'Rider mode' : 'Driver mode'}</Text>
-        </View>
+        </Animated.View>
 
         <View style={styles.navContainer}>
           <AppNavigator />

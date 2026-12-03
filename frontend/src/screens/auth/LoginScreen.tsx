@@ -29,6 +29,7 @@ export function LoginScreen(): React.JSX.Element {
   const demoSignIn = isDevMode();
 
   const handleSignIn = async (): Promise<void> => {
+    if (isLoading) return;
     setError(null);
     if (demoSignIn) {
       const normalized = normalizeSignInEmail(email);
@@ -73,6 +74,10 @@ export function LoginScreen(): React.JSX.Element {
               autoComplete="email"
               autoCorrect={false}
               editable={!isLoading}
+              returnKeyType="go"
+              onSubmitEditing={() => {
+                void handleSignIn();
+              }}
               accessibilityLabel="Email"
             />
           ) : null}

@@ -26,6 +26,7 @@ import { ModeToggle } from '../../components/common/ModeToggle';
 import * as gpsAggregator from '../../services/gpsAggregator';
 import {
   getCurrentPosition,
+  getLastKnownPosition,
   requestPermissions,
   type Coordinates,
   type GetLocationResult,
@@ -44,9 +45,10 @@ type DriverNav = NativeStackNavigationProp<DriverStackParamList, 'DriverHome'>;
 
 export function DriverHomeScreen(): React.JSX.Element {
   const navigation = useNavigation<DriverNav>();
-  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [initialLocation] = useState(getLastKnownPosition);
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(initialLocation);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(initialLocation === null);
 
   const principal = useAuthStore(s => s.principal);
   const refreshUser = useAuthStore(s => s.refreshUser);
@@ -95,8 +97,8 @@ export function DriverHomeScreen(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    fetchLocation();
-  }, [fetchLocation]);
+    fetchLocation(initialLocation !== null);
+  }, [fetchLocation, initialLocation]);
 
   useEffect(() => {
     fetchDriverProfile();
@@ -141,6 +143,7 @@ export function DriverHomeScreen(): React.JSX.Element {
   );
 
   const handleApplySubmit = useCallback(async () => {
+    if (isSubmitting) return;
     const year = parseInt(vehicle.year, 10);
     if (
       !vehicle.make.trim() ||
@@ -174,7 +177,11 @@ export function DriverHomeScreen(): React.JSX.Element {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicle, applyToDrive, refreshUser]);
+  }, [isSubmitting, vehicle, applyToDrive, refreshUser]);
+
+  const submitApplyFromKeyboard = (): void => {
+    void handleApplySubmit();
+  };
 
   const center = userLocation ?? DEFAULT_CENTER;
 
@@ -348,6 +355,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.make}
                 onChangeText={t => setVehicle(v => ({ ...v, make: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -355,6 +364,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.model}
                 onChangeText={t => setVehicle(v => ({ ...v, model: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -362,6 +373,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.year}
                 onChangeText={t => setVehicle(v => ({ ...v, year: t }))}
                 keyboardType="number-pad"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -369,6 +382,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.color}
                 onChangeText={t => setVehicle(v => ({ ...v, color: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -376,6 +391,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.licensePlate}
                 onChangeText={t => setVehicle(v => ({ ...v, licensePlate: t }))}
                 autoCapitalize="characters"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               {applyError && <Text style={styles.applyError}>{applyError}</Text>}
             </ScrollView>
