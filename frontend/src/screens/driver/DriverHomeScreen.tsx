@@ -1,5 +1,5 @@
 /**
- * Driver home: Go Online toggle, map placeholder, and approval states.
+ * Driver home: Go Online toggle, map, and approval states.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -20,6 +20,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { IncomingRideCard } from '../../components/driver/IncomingRideCard';
+import { DemoLocationBar } from '../../components/common/DemoLocationBar';
 import { Map } from '../../components/common/Map';
 import * as gpsAggregator from '../../services/gpsAggregator';
 import {
@@ -28,6 +29,7 @@ import {
   type Coordinates,
   type GetLocationResult,
 } from '../../services/location';
+import { getDemoLocation } from '../../services/demoLocation';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useDriverRidesStore } from '../../store/useDriverRidesStore';
 import { useDriverStore } from '../../store/useDriverStore';
@@ -65,13 +67,13 @@ export function DriverHomeScreen(): React.JSX.Element {
     licensePlate: '',
   });
 
-  const fetchLocation = useCallback(async () => {
-    setIsLoadingLocation(true);
+  const fetchLocation = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingLocation(true);
     setLocationError(null);
 
     const granted = await requestPermissions();
-    if (!granted) {
-      setLocationError('Location permission denied');
+    if (!granted && !getDemoLocation()) {
+      setLocationError('Location permission denied. Pick a demo location instead.');
       setIsLoadingLocation(false);
       return;
     }
@@ -177,13 +179,22 @@ export function DriverHomeScreen(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.historyLink}
-        onPress={() => navigation.navigate('RideHistory')}
-        accessibilityLabel="Ride history"
-      >
-        <Text style={styles.historyLinkText}>Ride history</Text>
-      </TouchableOpacity>
+      <View style={styles.topLinks}>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={() => navigation.navigate('Profile')}
+          accessibilityLabel="View profile"
+        >
+          <Text style={styles.historyLinkText}>Profile</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={() => navigation.navigate('RideHistory')}
+          accessibilityLabel="Ride history"
+        >
+          <Text style={styles.historyLinkText}>Ride history</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.mapContainer}>
         {isLoadingLocation ? (
           <View style={styles.loadingMap}>
@@ -193,6 +204,14 @@ export function DriverHomeScreen(): React.JSX.Element {
         ) : (
           <Map center={center} userLocation={userLocation} accentColor={DRIVER_GREEN} />
         )}
+        <DemoLocationBar
+          role="driver"
+          accentColor={DRIVER_GREEN}
+          onChange={() => {
+            void fetchLocation(true);
+            gpsAggregator.pingNow();
+          }}
+        />
       </View>
 
       <View style={styles.card}>
@@ -283,7 +302,7 @@ export function DriverHomeScreen(): React.JSX.Element {
       {locationError && (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{locationError}</Text>
-          <TouchableOpacity onPress={fetchLocation} style={styles.retryButton}>
+          <TouchableOpacity onPress={() => void fetchLocation()} style={styles.retryButton}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -371,11 +390,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F5F5',
   },
-  historyLink: {
+  topLinks: {
     position: 'absolute',
     top: 12,
     right: 16,
     zIndex: 10,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  historyLink: {
     backgroundColor: 'rgba(255,255,255,0.95)',
     paddingHorizontal: 12,
     paddingVertical: 8,

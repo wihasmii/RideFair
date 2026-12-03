@@ -41,14 +41,22 @@ export function DriverEnRouteScreen(): React.JSX.Element {
     return () => clearInterval(id);
   }, [principal, refreshRides]);
 
-  const handleNavigateToPickup = useCallback(() => {
+  const handleNavigateToPickup = useCallback(async () => {
     if (!activeRide) return;
-    openInMaps(activeRide.pickup.lat, activeRide.pickup.lon);
+    const here = await getCurrentPosition();
+    await openInMaps(
+      activeRide.pickup.lat,
+      activeRide.pickup.lon,
+      here.ok ? here.coords : undefined
+    );
   }, [activeRide]);
 
   const handleNavigateToDropoff = useCallback(() => {
     if (!activeRide) return;
-    openInMaps(activeRide.dropoff.lat, activeRide.dropoff.lon);
+    void openInMaps(activeRide.dropoff.lat, activeRide.dropoff.lon, {
+      lat: activeRide.pickup.lat,
+      lon: activeRide.pickup.lon,
+    });
   }, [activeRide]);
 
   const handleStartRide = useCallback(async () => {

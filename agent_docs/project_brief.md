@@ -5,7 +5,7 @@
 **One-liner:** RideFair is a decentralized rideshare platform that reduces driver take rates from 40-65% to 10-20% through radical transparency and blockchain-verified receipts.
 
 **Core Value Proposition:**
-- **Drivers:** Earn $15-17 per $20 ride instead of $8-10 (70%+ increase)
+- **Drivers:** Keep the fare minus tax and a fixed insurance line (no platform cut)
 - **Passengers:** Pay less while knowing drivers are paid fairly
 - **Everyone:** Complete transparency — no hidden algorithms, no surprise fees
 
@@ -19,8 +19,8 @@
 Every receipt shows exactly where every dollar goes:
 - Taxes (shown, not hidden)
 - Insurance (shown, not hidden)
-- Platform fee (shown, 10% not 40-65%)
-- Driver earnings (shown, 75-80% not 35-60%)
+- Platform fee (shown, $0 — no platform cut)
+- Driver earnings (shown, fare minus tax and insurance)
 
 ### 2. No Crypto Jargon
 Users should NEVER see:

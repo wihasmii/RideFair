@@ -167,8 +167,8 @@ DC Sales Tax (8%)      -$1.60
 Insurance Coverage     -$1.00
 RideFair Fee (10%)      -$2.00
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DRIVER EARNED:         $15.40
-                       (77%)
+DRIVER EARNED:         $17.40
+                       (87%)
 
 PASSENGER PAID:        $20.00
 
@@ -186,7 +186,7 @@ Blockchain Proof: 0x8f3a...
 total = distance × $2.50/mi + time × $0.30/min + $3 base
 tax = total × 8%
 insurance = $1.00 (fixed)
-platformFee = total × 10%
+platformFee = 0
 driverEarnings = total - tax - insurance - platformFee
 ```
 

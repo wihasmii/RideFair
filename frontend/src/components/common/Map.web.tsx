@@ -1,14 +1,16 @@
 /**
- * Map Component — Web fallback
+ * Map — Web
  *
- * Mapbox MapView is native-only. On web we show a placeholder with coordinates.
+ * Interactive Mapbox map for the portfolio demo. Mapbox GL is loaded only here,
+ * so native builds keep using @rnmapbox/maps.
  */
 
-import React from 'react';
+import React, { createElement, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RIDER_BLUE } from '../../theme/colors';
 import type { Coordinates } from '../../services/location';
+import { getMapboxToken, loadMapboxGl, type MapboxMap, type MapboxMarker } from './webMapbox';
 
 export interface MapProps {
   center: Coordinates;
@@ -18,20 +20,73 @@ export interface MapProps {
 }
 
 export function Map(props: MapProps): React.JSX.Element {
-  const { center, style, accentColor = RIDER_BLUE } = props;
-  const coords = props.userLocation ?? center;
+  const { style, accentColor = RIDER_BLUE } = props;
+  const coords = props.userLocation ?? props.center;
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
+  const markerRef = useRef<MapboxMarker | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const token = getMapboxToken();
+    if (!token) {
+      setError('Map unavailable — Mapbox token missing');
+      return;
+    }
+
+    let cancelled = false;
+    loadMapboxGl()
+      .then(mapboxgl => {
+        if (cancelled || !hostRef.current) return;
+        mapboxgl.accessToken = token;
+        const map = new mapboxgl.Map({
+          container: hostRef.current,
+          style: 'mapbox://styles/mapbox/streets-v12',
+          center: [coords.lon, coords.lat],
+          zoom: 13,
+        });
+        const marker = new mapboxgl.Marker({ color: accentColor })
+          .setLngLat([coords.lon, coords.lat])
+          .addTo(map);
+        mapRef.current = map;
+        markerRef.current = marker;
+      })
+      .catch(() => {
+        if (!cancelled) setError('Map failed to load');
+      });
+
+    return () => {
+      cancelled = true;
+      markerRef.current?.remove();
+      markerRef.current = null;
+      mapRef.current?.remove();
+      mapRef.current = null;
+    };
+  }, [accentColor]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = markerRef.current;
+    if (!map || !marker) return;
+    const next: [number, number] = [coords.lon, coords.lat];
+    marker.setLngLat(next);
+    map.flyTo({ center: next, zoom: 13 });
+  }, [coords.lat, coords.lon]);
 
   return (
     <View style={[styles.container, style]}>
-      <View style={styles.fallback}>
-        <View style={styles.badge}>
-          <View style={[styles.dot, { backgroundColor: accentColor }]} />
-          <Text style={styles.coords}>
-            {coords.lat.toFixed(4)}, {coords.lon.toFixed(4)}
-          </Text>
-          <Text style={styles.hint}>Map in iOS/Android build</Text>
+      {createElement('div', {
+        ref: hostRef,
+        style: { flex: 1, minHeight: 240, width: '100%', height: '100%' },
+      })}
+      {error && (
+        <View style={styles.errorOverlay}>
+          <Text style={styles.errorText}>{error}</Text>
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -39,39 +94,19 @@ export function Map(props: MapProps): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    minHeight: 200,
+    minHeight: 240,
   },
-  fallback: {
-    flex: 1,
-    backgroundColor: '#E8E8E8',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  badge: {
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+  errorOverlay: {
+    position: 'absolute',
+    top: 12,
+    alignSelf: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
-    alignItems: 'center',
-    gap: 8,
-  },
-  dot: {
-    width: 16,
-    height: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 8,
   },
-  coords: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#212121',
-  },
-  hint: {
-    fontSize: 12,
-    color: '#757575',
+  errorText: {
+    fontSize: 13,
+    color: '#616161',
   },
 });

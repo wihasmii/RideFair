@@ -113,6 +113,13 @@ export function start(driverId: string): void {
 /**
  * Stop sending GPS pings. Sends "offline" message, then disconnects.
  */
+/** Send one location ping immediately (for demo-location changes while online). */
+export function pingNow(): void {
+  if (currentDriverId) {
+    void sendLocation(currentDriverId);
+  }
+}
+
 export function stop(): void {
   if (intervalId) {
     clearInterval(intervalId);

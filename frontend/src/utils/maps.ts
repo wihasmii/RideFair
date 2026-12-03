@@ -7,24 +7,41 @@ import { Linking, Platform } from 'react-native';
 
 /**
  * Open navigation to the given coordinates in the default map app.
+ * When origin is set, directions start there instead of device GPS.
  * Falls back to geo: scheme if app-specific schemes fail.
  */
-export async function openInMaps(lat: number, lon: number): Promise<boolean> {
-  const latStr = lat.toString();
-  const lonStr = lon.toString();
-  const coordStr = `${latStr},${lonStr}`;
+export async function openInMaps(
+  lat: number,
+  lon: number,
+  origin?: { lat: number; lon: number }
+): Promise<boolean> {
+  const dest = `${lat},${lon}`;
+  const originStr = origin ? `${origin.lat},${origin.lon}` : null;
+  const webUrl = originStr
+    ? `https://www.google.com/maps/dir/?api=1&origin=${originStr}&destination=${dest}&travelmode=driving`
+    : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
 
   const urls: string[] = [];
 
   if (Platform.OS === 'ios') {
-    urls.push(`maps://?daddr=${coordStr}`); // Apple Maps
-    urls.push(`comgooglemaps://?daddr=${coordStr}`); // Google Maps
-  } else if (Platform.OS === 'android') {
-    urls.push(`google.navigation:q=${coordStr}`); // Google Maps navigation
-    urls.push(`geo:0,0?q=${coordStr}`); // System default
+    if (originStr) {
+      urls.push(`maps://?saddr=${originStr}&daddr=${dest}`);
+      urls.push(`comgooglemaps://?saddr=${originStr}&daddr=${dest}`);
+    } else {
+      urls.push(`maps://?daddr=${dest}`);
+      urls.push(`comgooglemaps://?daddr=${dest}`);
+    }
+  } else if (Platform.OS === 'android' && !originStr) {
+    urls.push(`google.navigation:q=${dest}`);
+    urls.push(`geo:0,0?q=${dest}`);
+  } else if (Platform.OS === 'web') {
+    urls.push(webUrl);
   }
 
-  urls.push(`geo:${coordStr}?q=${coordStr}`); // Universal fallback
+  if (!originStr) {
+    urls.push(`geo:${dest}?q=${dest}`);
+  }
+  urls.push(webUrl);
 
   for (const url of urls) {
     try {

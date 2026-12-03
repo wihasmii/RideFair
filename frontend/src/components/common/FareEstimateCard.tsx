@@ -32,7 +32,9 @@ export function FareEstimateCard({
           Base ${fare.baseFare.toFixed(2)} + ${fare.distanceFare.toFixed(2)} distance + $
           {fare.timeFare.toFixed(2)} time
         </Text>
-        <Text style={styles.breakdownSubtext}>Includes tax, insurance, platform fee</Text>
+        <Text style={styles.breakdownSubtext}>
+          Includes tax, insurance, platform fee
+        </Text>
       </View>
       <TouchableOpacity
         style={[styles.button, isLoading && styles.buttonDisabled]}

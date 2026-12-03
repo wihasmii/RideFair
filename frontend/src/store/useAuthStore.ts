@@ -34,11 +34,14 @@ interface AuthState {
   /** True if user is authenticated but hasn't completed profile setup */
   needsOnboarding: boolean;
 
+  /** Email used for the current web demo session, when there is one */
+  signInEmail: string | null;
+
   /** Initialize auth state from stored session */
   initialize: () => Promise<void>;
 
-  /** Start login flow */
-  login: () => Promise<boolean>;
+  /** Start login flow. Web demo requires an email; native uses the browser flow. */
+  login: (_email?: string) => Promise<boolean>;
 
   /** Clear auth state (logout) */
   logout: () => Promise<void>;
@@ -74,10 +77,11 @@ export const useAuthStore = create(
       principal: null,
       delegationExpiry: null,
       needsOnboarding: false,
+      signInEmail: null,
 
       initialize: async () => {
         // Reset to loading state - don't trust persisted isAuthenticated
-        set({ isLoading: true, isAuthenticated: false, needsOnboarding: false });
+        set({ isLoading: true, isAuthenticated: false, needsOnboarding: false, signInEmail: null });
 
         try {
           // Check for existing valid session (works for both dev and native mode)
@@ -106,6 +110,7 @@ export const useAuthStore = create(
                     principal: session.principal,
                     delegationExpiry: session.delegationExpiry,
                     needsOnboarding: false,
+                    signInEmail: session.email ?? null,
                     isLoading: false,
                   });
                 } else {
@@ -117,6 +122,7 @@ export const useAuthStore = create(
                     principal: session.principal,
                     delegationExpiry: session.delegationExpiry,
                     needsOnboarding: true,
+                    signInEmail: session.email ?? null,
                     isLoading: false,
                   });
                 }
@@ -133,6 +139,7 @@ export const useAuthStore = create(
                     delegationExpiry: null,
                     user: null,
                     needsOnboarding: false,
+                    signInEmail: null,
                     isLoading: false,
                   });
                 } else {
@@ -143,6 +150,7 @@ export const useAuthStore = create(
                     principal: session.principal,
                     delegationExpiry: session.delegationExpiry,
                     needsOnboarding: !user,
+                    signInEmail: session.email ?? null,
                     isLoading: false,
                   });
                 }
@@ -158,6 +166,7 @@ export const useAuthStore = create(
             delegationExpiry: null,
             user: null,
             needsOnboarding: false,
+            signInEmail: null,
             isLoading: false,
           });
         } catch (error) {
@@ -166,17 +175,18 @@ export const useAuthStore = create(
         }
       },
 
-      login: async () => {
+      login: async (email?: string) => {
         set({ isLoading: true });
 
         try {
-          const result = await authLogin();
+          const result = await authLogin(email);
 
           if (result) {
             // Store principal but don't set isAuthenticated yet
             // Wait until we know if user needs onboarding
             const principal = result.principal;
             const delegationExpiry = result.delegationExpiry;
+            const signInEmail = result.email ?? null;
 
             // Fetch user profile from canister
             try {
@@ -190,6 +200,7 @@ export const useAuthStore = create(
                   user: canisterUser,
                   principal,
                   delegationExpiry,
+                  signInEmail,
                   needsOnboarding: false,
                   isLoading: false,
                 });
@@ -201,6 +212,7 @@ export const useAuthStore = create(
                   user: null,
                   principal,
                   delegationExpiry,
+                  signInEmail,
                   needsOnboarding: true,
                   isLoading: false,
                 });
@@ -212,6 +224,7 @@ export const useAuthStore = create(
                 isAuthenticated: true,
                 principal,
                 delegationExpiry,
+                signInEmail,
                 needsOnboarding: true,
                 isLoading: false,
               });
@@ -239,6 +252,7 @@ export const useAuthStore = create(
           principal: null,
           delegationExpiry: null,
           needsOnboarding: false,
+          signInEmail: null,
         });
       },
 

@@ -7,6 +7,8 @@
 
 import * as Location from 'expo-location';
 
+import { getDemoLocation } from './demoLocation';
+
 export interface Coordinates {
   lat: number;
   lon: number;
@@ -48,6 +50,11 @@ export async function hasPermission(): Promise<boolean> {
  * Call requestPermissions() first if you haven't already.
  */
 export async function getCurrentPosition(): Promise<GetLocationResult> {
+  const demo = getDemoLocation();
+  if (demo) {
+    return { ok: true, coords: demo };
+  }
+
   try {
     const granted = await hasPermission();
     if (!granted) {

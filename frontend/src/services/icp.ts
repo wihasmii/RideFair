@@ -46,8 +46,7 @@ function getIcpHost(): string {
   return `http://${getLocalHost()}:4943`;
 }
 
-// Canister IDs — assigned by dfx on first deploy
-// Run `dfx canister id <canister_name>` from ridefair-canisters/ to get IDs
+// Canister IDs for the local replica. `npm run demo` rewrites this block after deploy.
 const CANISTER_IDS = {
   user_canister: 'ulvla-h7777-77774-qaacq-cai',
   driver_canister: 'uxrrr-q7777-77774-qaaaq-cai',
