@@ -50,15 +50,15 @@ export function LoginScreen(): React.JSX.Element {
       <View style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.logo}>RideFair</Text>
-          <Text style={styles.tagline}>Transparent rides, fair earnings</Text>
+          <Text style={styles.tagline}>Step 1 of 3 · Transparent rides, fair earnings</Text>
         </View>
 
         <View style={styles.main}>
           <Text style={styles.title}>Welcome</Text>
           <Text style={styles.subtitle}>
             {demoSignIn
-              ? 'Enter your email to request rides or start driving'
-              : 'Sign in to request rides or start driving'}
+              ? 'Enter your email to begin. Next you will create a profile and apply to drive.'
+              : 'Sign in to begin. Next you will create a profile and apply to drive.'}
           </Text>
 
           {demoSignIn ? (
