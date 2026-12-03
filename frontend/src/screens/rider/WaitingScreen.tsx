@@ -164,10 +164,8 @@ export function WaitingScreen({ route, navigation }: Props): React.JSX.Element {
     case 'matched':
       return (
         <View style={styles.container}>
-          <Text style={[styles.title, styles.titleSuccess]}>Driver matched!</Text>
-          <Text style={styles.subtitle}>
-            Your driver is on the way. You'll see live tracking soon.
-          </Text>
+          <Text style={[styles.title, styles.titleSuccess]}>A driver has been found</Text>
+          <Text style={styles.subtitle}>Waiting for match</Text>
           <Text style={styles.fareText}>
             Estimated fare: ${ride.estimatedFare.total.toFixed(2)}
           </Text>

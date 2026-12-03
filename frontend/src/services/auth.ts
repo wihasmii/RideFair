@@ -5,8 +5,8 @@
  * - Web (dev): Local identity generation for testing
  * - Native: Browser-based NFID flow with deep link callback
  *
- * The local identity is deterministic per device, so the same principal
- * is returned across sessions (useful for development).
+ * The local identity on web comes from the email entered at sign-in, so signing
+ * out requires that email again. The same email returns the same account.
  */
 
 import { Platform } from 'react-native';
@@ -14,6 +14,8 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { Ed25519KeyIdentity, DelegationChain, DelegationIdentity } from '@dfinity/identity';
+
+import { normalizeSignInEmail, seedFromEmail } from '../utils/demoSignIn';
 
 // Storage keys
 const SESSION_KEY_STORAGE = 'ridefair_session_key';
@@ -65,6 +67,8 @@ const storage = {
 export interface AuthResult {
   principal: string;
   delegationExpiry: number;
+  /** Set for web demo sign-in. Absent for the native email flow. */
+  email?: string;
 }
 
 /**
@@ -92,19 +96,46 @@ async function getOrCreateSessionKey(): Promise<Ed25519KeyIdentity> {
   return identity;
 }
 
+interface StoredDevAuth {
+  principal: string;
+  expiry: number;
+  email?: string;
+}
+
+function parseStoredDevAuth(raw: string): StoredDevAuth | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    if (!('principal' in parsed) || !('expiry' in parsed)) return null;
+    const principal = (parsed as { principal: unknown }).principal;
+    const expiry = (parsed as { expiry: unknown }).expiry;
+    if (typeof principal !== 'string' || typeof expiry !== 'number') return null;
+    const emailValue = 'email' in parsed ? (parsed as { email: unknown }).email : undefined;
+    const email = typeof emailValue === 'string' ? emailValue : undefined;
+    return { principal, expiry, email };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * DEV MODE: Login using local identity (no NFID).
- * Creates a consistent principal for testing.
+ * DEV MODE: Sign in with an email.
+ * The same email always restores the same account. Logout clears it, so the
+ * next sign-in has to enter an email again.
  */
-async function devModeLogin(): Promise<AuthResult> {
-  console.log('[Auth] Using dev mode - generating local identity');
+async function devModeLogin(email: string): Promise<AuthResult | null> {
+  const normalized = normalizeSignInEmail(email);
+  if (!normalized) return null;
 
-  const identity = await getOrCreateSessionKey();
+  console.log('[Auth] Using dev mode - signing in with email');
+
+  const identity = Ed25519KeyIdentity.generate(await seedFromEmail(normalized));
   const principal = identity.getPrincipal().toText();
+  await storage.setItem(SESSION_KEY_STORAGE, JSON.stringify(identity.toJSON()));
 
-  // Store dev auth state
-  const devAuth = {
+  const devAuth: StoredDevAuth = {
     principal,
+    email: normalized,
     expiry: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
   };
   await storage.setItem(DEV_AUTH_STORAGE, JSON.stringify(devAuth));
@@ -114,6 +145,7 @@ async function devModeLogin(): Promise<AuthResult> {
   return {
     principal,
     delegationExpiry: devAuth.expiry,
+    email: normalized,
   };
 }
 
@@ -125,7 +157,8 @@ async function getDevModeAuth(): Promise<AuthResult | null> {
     const stored = await storage.getItem(DEV_AUTH_STORAGE);
     if (!stored) return null;
 
-    const devAuth = JSON.parse(stored);
+    const devAuth = parseStoredDevAuth(stored);
+    if (!devAuth) return null;
 
     // Check if expired
     if (Date.now() > devAuth.expiry) {
@@ -136,6 +169,7 @@ async function getDevModeAuth(): Promise<AuthResult | null> {
     return {
       principal: devAuth.principal,
       delegationExpiry: devAuth.expiry,
+      email: devAuth.email,
     };
   } catch {
     return null;
@@ -147,7 +181,7 @@ async function getDevModeAuth(): Promise<AuthResult | null> {
  */
 function buildNFIDUrl(sessionPublicKey: Uint8Array): string {
   const pubKeyHex = Array.from(sessionPublicKey)
-    .map((b) => b.toString(16).padStart(2, '0'))
+    .map(b => b.toString(16).padStart(2, '0'))
     .join('');
 
   const params = new URLSearchParams({
@@ -227,14 +261,17 @@ async function nativeLogin(): Promise<AuthResult | null> {
 
     console.log('[Auth] Opening NFID browser flow...');
 
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       // Set timeout to prevent hanging forever
-      const timeout = setTimeout(() => {
-        console.warn('[Auth] Login timeout - user may have cancelled');
-        resolve(null);
-      }, 5 * 60 * 1000); // 5 minute timeout
+      const timeout = setTimeout(
+        () => {
+          console.warn('[Auth] Login timeout - user may have cancelled');
+          resolve(null);
+        },
+        5 * 60 * 1000
+      ); // 5 minute timeout
 
-      const subscription = Linking.addEventListener('url', async (event) => {
+      const subscription = Linking.addEventListener('url', async event => {
         clearTimeout(timeout);
         subscription.remove();
 
@@ -275,9 +312,10 @@ async function nativeLogin(): Promise<AuthResult | null> {
  * Start the login flow.
  * Uses dev mode on web, NFID browser flow on native.
  */
-export async function startLogin(): Promise<AuthResult | null> {
+export async function startLogin(email?: string): Promise<AuthResult | null> {
   if (USE_DEV_MODE) {
-    return devModeLogin();
+    if (!email) return null;
+    return devModeLogin(email);
   }
   return nativeLogin();
 }
@@ -343,6 +381,7 @@ export async function getCurrentPrincipal(): Promise<string | null> {
  */
 export async function clearAuth(): Promise<void> {
   await Promise.all([
+    storage.deleteItem(SESSION_KEY_STORAGE),
     storage.deleteItem(DELEGATION_STORAGE),
     storage.deleteItem(DEV_AUTH_STORAGE),
   ]);

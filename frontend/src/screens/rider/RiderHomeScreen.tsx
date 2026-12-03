@@ -9,6 +9,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { FareEstimateCard } from '../../components/common/FareEstimateCard';
 import { DestinationSearch } from '../../components/common/DestinationSearch';
+import { DemoLocationBar } from '../../components/common/DemoLocationBar';
 import { Map } from '../../components/common/Map';
 import {
   getCurrentPosition,
@@ -17,6 +18,7 @@ import {
   type GetLocationResult,
 } from '../../services/location';
 import { getDirections } from '../../services/mapbox';
+import { getDemoLocation } from '../../services/demoLocation';
 import { calculateFare } from '../../utils/fare';
 import { useRideStore } from '../../store/useRideStore';
 import { RIDER_BLUE, TEXT_PRIMARY } from '../../theme/colors';
@@ -40,13 +42,13 @@ export function RiderHomeScreen(): React.JSX.Element {
   const setDropoff = useRideStore(s => s.setDropoff);
   const setEstimatedFare = useRideStore(s => s.setEstimatedFare);
 
-  const fetchLocation = useCallback(async () => {
-    setIsLoadingLocation(true);
+  const fetchLocation = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingLocation(true);
     setLocationError(null);
 
     const granted = await requestPermissions();
-    if (!granted) {
-      setLocationError('Location permission denied');
+    if (!granted && !getDemoLocation()) {
+      setLocationError('Location permission denied. Pick a demo location instead.');
       setIsLoadingLocation(false);
       return;
     }
@@ -126,13 +128,22 @@ export function RiderHomeScreen(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.historyLink}
-        onPress={handlePastRides}
-        accessibilityLabel="Past rides"
-      >
-        <Text style={styles.historyLinkText}>Past rides</Text>
-      </TouchableOpacity>
+      <View style={styles.topLinks}>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={() => navigation.navigate('Profile')}
+          accessibilityLabel="View profile"
+        >
+          <Text style={styles.historyLinkText}>Profile</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={handlePastRides}
+          accessibilityLabel="Past rides"
+        >
+          <Text style={styles.historyLinkText}>Past rides</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.mapContainer}>
         {isLoadingLocation ? (
           <View style={styles.loadingMap}>
@@ -142,6 +153,11 @@ export function RiderHomeScreen(): React.JSX.Element {
         ) : (
           <Map center={center} userLocation={userLocation} />
         )}
+        <DemoLocationBar
+          role="rider"
+          accentColor={RIDER_BLUE}
+          onChange={() => void fetchLocation(true)}
+        />
       </View>
 
       <View style={styles.searchBar}>
@@ -164,7 +180,7 @@ export function RiderHomeScreen(): React.JSX.Element {
       {locationError && (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{locationError}</Text>
-          <TouchableOpacity onPress={fetchLocation} style={styles.retryButton}>
+          <TouchableOpacity onPress={() => void fetchLocation()} style={styles.retryButton}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -178,11 +194,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F5F5',
   },
-  historyLink: {
+  topLinks: {
     position: 'absolute',
     top: 12,
     right: 16,
     zIndex: 10,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  historyLink: {
     backgroundColor: 'rgba(255,255,255,0.95)',
     paddingHorizontal: 12,
     paddingVertical: 8,

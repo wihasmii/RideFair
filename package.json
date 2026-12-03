@@ -1,0 +1,9 @@
+{
+  "name": "ridefair",
+  "private": true,
+  "description": "RideFair portfolio demo",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "test:scripts": "node --test scripts/sync-canister-ids.test.mjs"
+  }
+}

@@ -23,12 +23,14 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { RIDER_BLUE, BACKGROUND_LIGHT, TEXT_PRIMARY } from '../../theme/colors';
 
 export function OnboardingScreen(): React.JSX.Element {
-  const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
-  const isLoading = useAuthStore((s) => s.isLoading);
-  const logout = useAuthStore((s) => s.logout);
+  const completeOnboarding = useAuthStore(s => s.completeOnboarding);
+  const isLoading = useAuthStore(s => s.isLoading);
+  const logout = useAuthStore(s => s.logout);
+
+  const signInEmail = useAuthStore(s => s.signInEmail);
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(signInEmail ?? '');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -80,9 +82,7 @@ export function OnboardingScreen(): React.JSX.Element {
           {/* Main content */}
           <View style={styles.main}>
             <Text style={styles.title}>Create Your Profile</Text>
-            <Text style={styles.subtitle}>
-              We just need a few details to get you started
-            </Text>
+            <Text style={styles.subtitle}>We just need a few details to get you started</Text>
 
             {/* Form */}
             <View style={styles.form}>
@@ -111,7 +111,7 @@ export function OnboardingScreen(): React.JSX.Element {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
-                  editable={!isLoading}
+                  editable={!isLoading && !signInEmail}
                 />
               </View>
 

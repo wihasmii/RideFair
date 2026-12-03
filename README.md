@@ -4,7 +4,7 @@
 
 > **Scope:** This is a **technical MVP**, not a live transportation network. Regulatory / TNC licensing constraints make a closed beta impractical. Payments use a **mock rail**; canisters and GPS run **locally**. No real money moves.
 
-RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run web:dev`).
+RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run demo` from the repo root).
 
 ---
 
@@ -70,40 +70,19 @@ Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISI
 
 ## Quick start (local demo)
 
-You need three terminals, **PostgreSQL** for the GPS aggregator, and [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/).
-
-### 1. ICP canisters
+Install [Node.js](https://nodejs.org/), [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/), and [Docker](https://docs.docker.com/get-docker/). Then, from the repo root:
 
 ```bash
-cd ridefair-canisters
-dfx start --background
-dfx deploy
+npm run demo
 ```
 
-After `dfx start --clean`, canister IDs change. Sync IDs into:
+That starts Postgres, the local ICP replica, the GPS aggregator, and the web app, and writes canister IDs into the frontend and Motoko sources after deploy. Open **`http://localhost:8081`**.
 
-- `frontend/src/services/icp.ts` → `CANISTER_IDS`
-- `payment_canister` ↔ `ride_canister` references (see [`AGENTS.md`](AGENTS.md) Local Dev Checklist)
+Ctrl+C stops the web app and GPS aggregator. Postgres and the replica keep running, so the next `npm run demo` reuses them.
 
-### 2. Web app + CORS proxy
+Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it.
 
-```bash
-cd frontend
-npm install
-npm run web:dev
-```
-
-Open **`http://localhost:8081`** (canonical). Expo may also open `:8082` — use **8081** so ICP and `/gps` proxy correctly.
-
-### 3. GPS aggregator
-
-```bash
-cd gps-aggregator
-# configure DATABASE_URL — see .env.example
-npm install
-npm run dev
-# health: http://127.0.0.1:3001/health
-```
+If Postgres is already installed, create `gps-aggregator/.env` with your `DATABASE_URL` before the first run and the script will use that database instead of Docker. To start each process yourself, use the checklist in [`AGENTS.md`](AGENTS.md).
 
 ### Sanity checks
 
@@ -120,10 +99,10 @@ curl "http://localhost:8081/api/v2/status"
 
 Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
 
-1. **Rider** — sign in, set pickup/dropoff, confirm ride  
+1. **Rider** — sign in, **Demo location: Dupont Circle** (or another landmark), set dropoff, confirm ride  
    → `requestRide` → **mock authorize** (hold) → matching  
-2. **Driver** — separate identity, Driver mode, approved, **Go Online**  
-   → accept → en route → start → complete  
+2. **Driver** — separate browser profile, Driver mode, **Demo location: Near Dupont Circle** (the matching “near” chip), **Go Online**  
+   → accept → en route (Navigate opens Google Maps on web) → start → complete  
 3. Both see **ReceiptScreen** (fare breakdown + verification code when captured)  
 4. Open **Past rides** / **Ride history** → same receipt → share / copy proof  
 
