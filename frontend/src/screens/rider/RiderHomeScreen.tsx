@@ -43,7 +43,7 @@ export function RiderHomeScreen(): React.JSX.Element {
   const setDropoff = useRideStore(s => s.setDropoff);
   const setEstimatedFare = useRideStore(s => s.setEstimatedFare);
 
-  const fetchLocation = useCallback(async (silent = false) => {
+  const fetchLocation = useCallback(async (silent = false): Promise<Coordinates | null> => {
     if (!silent) setIsLoadingLocation(true);
     setLocationError(null);
 
@@ -51,27 +51,47 @@ export function RiderHomeScreen(): React.JSX.Element {
     if (!granted && !getDemoLocation()) {
       setLocationError('Location permission denied. Pick a demo location instead.');
       setIsLoadingLocation(false);
-      return;
+      return null;
     }
 
     const result: GetLocationResult = await getCurrentPosition();
     if (result.ok) {
       setUserLocation(result.coords);
-    } else {
-      const msg =
-        result.error === 'permission_denied'
-          ? 'Location permission denied'
-          : result.error === 'timeout'
-            ? 'Location request timed out'
-            : 'Unable to get location';
-      setLocationError(msg);
+      setIsLoadingLocation(false);
+      return result.coords;
     }
+
+    const msg =
+      result.error === 'permission_denied'
+        ? 'Location permission denied'
+        : result.error === 'timeout'
+          ? 'Location request timed out'
+          : 'Unable to get location';
+    setLocationError(msg);
     setIsLoadingLocation(false);
+    return null;
   }, []);
 
   useEffect(() => {
     void fetchLocation();
   }, [fetchLocation]);
+
+  const estimateFareFrom = useCallback(
+    async (from: Coordinates, to: { lat: number; lon: number }) => {
+      setIsFetchingFare(true);
+      const dir = await getDirections(
+        { lat: from.lat, lon: from.lon },
+        { lat: to.lat, lon: to.lon }
+      );
+      setIsFetchingFare(false);
+      if (dir) {
+        setEstimatedFare(calculateFare(dir.distanceKm, dir.durationSec));
+      } else {
+        setEstimatedFare(null);
+      }
+    },
+    [setEstimatedFare]
+  );
 
   const handleDestinationSelect = useCallback(
     async (feature: GeocodeFeature | null) => {
@@ -110,22 +130,33 @@ export function RiderHomeScreen(): React.JSX.Element {
         lon: userLocation.lon,
         address: 'Current location',
       });
-
-      setIsFetchingFare(true);
-      const dir = await getDirections(
-        { lat: userLocation.lat, lon: userLocation.lon },
-        { lat: dropoffLoc.lat, lon: dropoffLoc.lon }
-      );
-      setIsFetchingFare(false);
-
-      if (dir) {
-        setEstimatedFare(calculateFare(dir.distanceKm, dir.durationSec));
-      } else {
-        setEstimatedFare(null);
-      }
+      await estimateFareFrom(userLocation, dropoffLoc);
     },
-    [userLocation, setPickup, setDropoff, setEstimatedFare]
+    [userLocation, setPickup, setDropoff, setEstimatedFare, estimateFareFrom]
   );
+
+  const handleDemoLocationChange = useCallback(async () => {
+    const coords = await fetchLocation(true);
+    if (!coords || !dropoff) return;
+
+    setPickup({
+      lat: coords.lat,
+      lon: coords.lon,
+      address: 'Current location',
+    });
+
+    if (
+      Math.abs(coords.lat - dropoff.lat) < 0.0003 &&
+      Math.abs(coords.lon - dropoff.lon) < 0.0003
+    ) {
+      setEstimatedFare(null);
+      setLocationError('Pick a destination different from your current location.');
+      return;
+    }
+
+    setLocationError(null);
+    await estimateFareFrom(coords, dropoff);
+  }, [fetchLocation, dropoff, setPickup, setEstimatedFare, estimateFareFrom]);
 
   const handleRequestRide = useCallback(() => {
     navigation.navigate('Request');
@@ -167,7 +198,7 @@ export function RiderHomeScreen(): React.JSX.Element {
         <DemoLocationBar
           role="rider"
           accentColor={RIDER_BLUE}
-          onChange={() => void fetchLocation(true)}
+          onChange={() => void handleDemoLocationChange()}
         />
       </View>
 
