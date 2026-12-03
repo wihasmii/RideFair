@@ -76,14 +76,15 @@ export function OnboardingScreen(): React.JSX.Element {
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.logo}>RideFair</Text>
-            <Text style={styles.tagline}>Step 2 of 3</Text>
+            <Text style={styles.tagline}>Step 2 of 2</Text>
           </View>
 
           {/* Main content */}
           <View style={styles.main}>
             <Text style={styles.title}>Create Your Profile</Text>
             <Text style={styles.subtitle}>
-              We just need a few details, then you will set up driving.
+              We just need a few details, then you can request a ride. Apply to drive anytime from
+              Driver mode.
             </Text>
 
             {/* Form */}

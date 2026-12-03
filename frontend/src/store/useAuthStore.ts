@@ -35,9 +35,6 @@ interface AuthState {
   /** True if user is authenticated but hasn't completed profile setup */
   needsOnboarding: boolean;
 
-  /** True after profile creation until the driver application step finishes */
-  needsDriverApplication: boolean;
-
   /** Email used for the current web demo session, when there is one */
   signInEmail: string | null;
 
@@ -55,9 +52,6 @@ interface AuthState {
 
   /** Complete onboarding by creating user profile on canister */
   completeOnboarding: (_name: string, _email: string, _phone: string) => Promise<boolean>;
-
-  /** Mark the linear driver-application step as done */
-  completeDriverApplication: () => void;
 
   /** Refresh user data from canister */
   refreshUser: () => Promise<void>;
@@ -84,7 +78,6 @@ export const useAuthStore = create(
       principal: null,
       delegationExpiry: null,
       needsOnboarding: false,
-      needsDriverApplication: false,
       signInEmail: null,
 
       initialize: async () => {
@@ -93,7 +86,6 @@ export const useAuthStore = create(
           isLoading: true,
           isAuthenticated: false,
           needsOnboarding: false,
-          needsDriverApplication: false,
           signInEmail: null,
         });
 
@@ -268,7 +260,6 @@ export const useAuthStore = create(
           principal: null,
           delegationExpiry: null,
           needsOnboarding: false,
-          needsDriverApplication: false,
           signInEmail: null,
         });
       },
@@ -283,10 +274,10 @@ export const useAuthStore = create(
           const newUser = await icpCreateUser('passenger', name, phone, email);
 
           console.log('[Auth Store] User profile created on canister');
+          useAppModeStore.getState().setMode('rider');
           set({
             user: newUser,
             needsOnboarding: false,
-            needsDriverApplication: true,
             isLoading: false,
           });
 
@@ -296,11 +287,6 @@ export const useAuthStore = create(
           set({ isLoading: false });
           return false;
         }
-      },
-
-      completeDriverApplication: () => {
-        useAppModeStore.getState().setMode('rider');
-        set({ needsDriverApplication: false });
       },
 
       refreshUser: async () => {
