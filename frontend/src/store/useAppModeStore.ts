@@ -35,7 +35,7 @@ export const useAppModeStore = create(
       },
     }),
     {
-      name: 'cabfair-app-mode',
+      name: 'ridefair-app-mode',
       getStorage: () => storage,
     }
   )

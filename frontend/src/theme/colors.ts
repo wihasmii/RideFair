@@ -1,4 +1,4 @@
-// Centralized color palette for CabFair app
+// Centralized color palette for RideFair app
 
 export const RIDER_BLUE = '#1976D2';
 export const DRIVER_GREEN = '#2C5F2D';

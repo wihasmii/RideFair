@@ -25,7 +25,7 @@ export function getReceiptFare(ride: Ride, payment: PaymentRecord | null): FareB
 export function formatReceiptShareText(ride: Ride, payment: PaymentRecord | null): string {
   const fare = getReceiptFare(ride, payment);
   const lines = [
-    'CabFair Ride Receipt',
+    'RideFair Ride Receipt',
     '',
     `From: ${formatLocationLabel(ride.pickup)}`,
     `To: ${formatLocationLabel(ride.dropoff)}`,
@@ -33,7 +33,7 @@ export function formatReceiptShareText(ride: Ride, payment: PaymentRecord | null
     '',
     `Passenger paid: $${fare.total.toFixed(2)}`,
     `Driver earned: $${fare.driverEarnings.toFixed(2)}`,
-    `CabFair fee (10%): $${fare.platformFee.toFixed(2)}`,
+    `RideFair fee (10%): $${fare.platformFee.toFixed(2)}`,
     '',
   ];
 

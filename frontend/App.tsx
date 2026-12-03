@@ -46,7 +46,7 @@ export default function App(): React.JSX.Element {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>
-          <Text style={styles.loadingLogo}>CabFair</Text>
+          <Text style={styles.loadingLogo}>RideFair</Text>
           <ActivityIndicator size="large" color={RIDER_BLUE} style={styles.spinner} />
         </View>
         <StatusBar style="auto" />

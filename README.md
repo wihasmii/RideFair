@@ -1,16 +1,16 @@
-# CabFair
+# RideFair
 
 **Transparent rideshare MVP** — a portfolio-grade full-stack project exploring fair driver economics through itemized fare breakdowns and verifiable on-chain receipts.
 
 > **Scope:** This is a **technical MVP**, not a live transportation network. Regulatory / TNC licensing constraints make a closed beta impractical. Payments use a **mock rail**; canisters and GPS run **locally**. No real money moves.
 
-CabFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run web:dev`).
+RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run web:dev`).
 
 ---
 
 ## Why it exists (30-second pitch)
 
-Rideshare pricing is opaque — drivers and riders rarely see where each dollar goes. CabFair models a transparent alternative: fixed rates, an itemized receipt, and a verifiable proof hash after payment capture — while keeping PII and live GPS **off** the blockchain.
+Rideshare pricing is opaque — drivers and riders rarely see where each dollar goes. RideFair models a transparent alternative: fixed rates, an itemized receipt, and a verifiable proof hash after payment capture — while keeping PII and live GPS **off** the blockchain.
 
 ---
 
@@ -75,7 +75,7 @@ You need three terminals, **PostgreSQL** for the GPS aggregator, and [dfx](https
 ### 1. ICP canisters
 
 ```bash
-cd cabfair-canisters
+cd ridefair-canisters
 dfx start --background
 dfx deploy
 ```
@@ -127,7 +127,7 @@ Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
 3. Both see **ReceiptScreen** (fare breakdown + verification code when captured)  
 4. Open **Past rides** / **Ride history** → same receipt → share / copy proof  
 
-CLI smoke tests: [`cabfair-canisters/docs/smoke_tests.md`](cabfair-canisters/docs/smoke_tests.md) · API narrative: [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md)
+CLI smoke tests: [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/docs/smoke_tests.md) · API narrative: [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md)
 
 ---
 
@@ -177,9 +177,9 @@ Manual checklist: [`agent_docs/testing.md`](agent_docs/testing.md) (Phase 3c rec
 ## Project layout
 
 ```text
-CabFair/
+RideFair/
 ├── frontend/              # Expo React Native + web demo
-├── cabfair-canisters/     # Motoko canisters + smoke_tests.md
+├── ridefair-canisters/     # Motoko canisters + smoke_tests.md
 ├── gps-aggregator/        # Express + WebSocket + PostgreSQL
 ├── docs/                  # ARCHITECTURE, DECISIONS, DEMO, CANISTER_API_TOUR (+ historical PRD)
 ├── agent_docs/            # Agent/dev reference (stack, patterns, testing)

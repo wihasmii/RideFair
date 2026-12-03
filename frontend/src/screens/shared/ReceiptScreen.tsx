@@ -96,7 +96,7 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
     try {
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && navigator.share) {
-          await navigator.share({ title: 'CabFair ride receipt', text: message });
+          await navigator.share({ title: 'RideFair ride receipt', text: message });
           return;
         }
         await Clipboard.setStringAsync(message);
@@ -104,7 +104,7 @@ export function ReceiptScreen({ route, navigation }: Props): React.JSX.Element {
         return;
       }
 
-      await Share.share({ message, title: 'CabFair ride receipt' });
+      await Share.share({ message, title: 'RideFair ride receipt' });
     } catch (err) {
       if (err instanceof Error && err.message.includes('User did not share')) {
         return;
