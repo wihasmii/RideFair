@@ -70,7 +70,7 @@ export function RiderHomeScreen(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    fetchLocation();
+    void fetchLocation();
   }, [fetchLocation]);
 
   const handleDestinationSelect = useCallback(
@@ -93,12 +93,23 @@ export function RiderHomeScreen(): React.JSX.Element {
         return;
       }
 
-      const pickupLoc = {
+      // Same landmark as demo GPS (e.g. Georgetown → Georgetown) collapses navigation.
+      if (
+        Math.abs(userLocation.lat - dropoffLoc.lat) < 0.0003 &&
+        Math.abs(userLocation.lon - dropoffLoc.lon) < 0.0003
+      ) {
+        setPickup(null);
+        setEstimatedFare(null);
+        setLocationError('Pick a destination different from your current location.');
+        return;
+      }
+
+      setLocationError(null);
+      setPickup({
         lat: userLocation.lat,
         lon: userLocation.lon,
         address: 'Current location',
-      };
-      setPickup(pickupLoc);
+      });
 
       setIsFetchingFare(true);
       const dir = await getDirections(
@@ -108,8 +119,7 @@ export function RiderHomeScreen(): React.JSX.Element {
       setIsFetchingFare(false);
 
       if (dir) {
-        const fare = calculateFare(dir.distanceKm, dir.durationSec);
-        setEstimatedFare(fare);
+        setEstimatedFare(calculateFare(dir.distanceKm, dir.durationSec));
       } else {
         setEstimatedFare(null);
       }
