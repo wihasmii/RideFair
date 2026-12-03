@@ -33,6 +33,8 @@ export function TrackingMap(props: TrackingMapProps): React.JSX.Element {
     }
 
     let cancelled = false;
+    // Kept in the closure: hostRef is already null when the unmount cleanup runs.
+    let detachResize: (() => void) | null = null;
     loadMapboxGl()
       .then(mapboxgl => {
         if (cancelled || !hostRef.current) return;
@@ -55,7 +57,7 @@ export function TrackingMap(props: TrackingMapProps): React.JSX.Element {
         if (hostRef.current) observer?.observe(hostRef.current);
         window.addEventListener('resize', resize);
         mapRef.current = map;
-        (hostRef.current as HTMLDivElement & { _mapCleanup?: () => void })._mapCleanup = () => {
+        detachResize = () => {
           observer?.disconnect();
           window.removeEventListener('resize', resize);
         };
@@ -66,8 +68,7 @@ export function TrackingMap(props: TrackingMapProps): React.JSX.Element {
 
     return () => {
       cancelled = true;
-      const host = hostRef.current as (HTMLDivElement & { _mapCleanup?: () => void }) | null;
-      host?._mapCleanup?.();
+      detachResize?.();
       markersRef.current.forEach(marker => marker.remove());
       markersRef.current = [];
       mapRef.current?.remove();
