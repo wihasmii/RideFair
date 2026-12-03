@@ -34,6 +34,9 @@ interface AuthState {
   /** True if user is authenticated but hasn't completed profile setup */
   needsOnboarding: boolean;
 
+  /** True after profile creation until the driver application step finishes */
+  needsDriverApplication: boolean;
+
   /** Email used for the current web demo session, when there is one */
   signInEmail: string | null;
 
@@ -51,6 +54,9 @@ interface AuthState {
 
   /** Complete onboarding by creating user profile on canister */
   completeOnboarding: (_name: string, _email: string, _phone: string) => Promise<boolean>;
+
+  /** Mark the linear driver-application step as done */
+  completeDriverApplication: () => void;
 
   /** Refresh user data from canister */
   refreshUser: () => Promise<void>;
@@ -77,11 +83,18 @@ export const useAuthStore = create(
       principal: null,
       delegationExpiry: null,
       needsOnboarding: false,
+      needsDriverApplication: false,
       signInEmail: null,
 
       initialize: async () => {
         // Reset to loading state - don't trust persisted isAuthenticated
-        set({ isLoading: true, isAuthenticated: false, needsOnboarding: false, signInEmail: null });
+        set({
+          isLoading: true,
+          isAuthenticated: false,
+          needsOnboarding: false,
+          needsDriverApplication: false,
+          signInEmail: null,
+        });
 
         try {
           // Check for existing valid session (works for both dev and native mode)
@@ -252,6 +265,7 @@ export const useAuthStore = create(
           principal: null,
           delegationExpiry: null,
           needsOnboarding: false,
+          needsDriverApplication: false,
           signInEmail: null,
         });
       },
@@ -269,6 +283,7 @@ export const useAuthStore = create(
           set({
             user: newUser,
             needsOnboarding: false,
+            needsDriverApplication: true,
             isLoading: false,
           });
 
@@ -278,6 +293,10 @@ export const useAuthStore = create(
           set({ isLoading: false });
           return false;
         }
+      },
+
+      completeDriverApplication: () => {
+        set({ needsDriverApplication: false });
       },
 
       refreshUser: async () => {

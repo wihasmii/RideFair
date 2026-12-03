@@ -7,6 +7,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'rea
 import { initMapbox } from '@/utils/initMapbox';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthStack } from './src/navigation/AuthStack';
+import { DriverApplicationScreen } from './src/screens/shared/DriverApplicationScreen';
 import { OnboardingScreen } from './src/screens/shared/OnboardingScreen';
 import { useAppModeStore } from './src/store/useAppModeStore';
 import { useAuthStore } from './src/store/useAuthStore';
@@ -16,6 +17,7 @@ export default function App(): React.JSX.Element {
   const isAuthenticated = useAuthStore(s => s.isAuthenticated);
   const isLoading = useAuthStore(s => s.isLoading);
   const needsOnboarding = useAuthStore(s => s.needsOnboarding);
+  const needsDriverApplication = useAuthStore(s => s.needsDriverApplication);
   const initialize = useAuthStore(s => s.initialize);
   const logout = useAuthStore(s => s.logout);
   const mode = useAppModeStore(state => state.mode);
@@ -71,6 +73,16 @@ export default function App(): React.JSX.Element {
     return (
       <SafeAreaProvider>
         <OnboardingScreen />
+        <StatusBar style="auto" />
+      </SafeAreaProvider>
+    );
+  }
+
+  // Linear onboarding: profile creation is followed by driver application
+  if (needsDriverApplication) {
+    return (
+      <SafeAreaProvider>
+        <DriverApplicationScreen />
         <StatusBar style="auto" />
       </SafeAreaProvider>
     );
