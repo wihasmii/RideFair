@@ -19,9 +19,10 @@ export interface MapboxMarker {
 
 export interface MapboxMap {
   remove(): void;
+  resize(): void;
   flyTo(options: { center: [number, number]; zoom?: number }): void;
   fitBounds(bounds: { isEmpty(): boolean }, options?: { padding?: number; maxZoom?: number }): void;
-  on(event: 'load', handler: () => void): void;
+  on(event: 'load' | 'idle', handler: () => void): void;
   addSource(id: string, source: object): void;
   addLayer(layer: object): void;
   getSource(id: string): { setData: (data: object) => void } | undefined;

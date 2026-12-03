@@ -51,8 +51,19 @@ export function Map(props: MapProps): React.JSX.Element {
         const marker = new mapboxgl.Marker({ color: accentColor })
           .setLngLat([coords.lon, coords.lat])
           .addTo(map);
+        const resize = (): void => {
+          map.resize();
+        };
+        map.on('load', resize);
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+        observer?.observe(hostRef.current);
+        window.addEventListener('resize', resize);
         mapRef.current = map;
         markerRef.current = marker;
+        (hostRef.current as HTMLDivElement & { _mapCleanup?: () => void })._mapCleanup = () => {
+          observer?.disconnect();
+          window.removeEventListener('resize', resize);
+        };
       })
       .catch(() => {
         if (!cancelled) setError('Map failed to load');
@@ -60,6 +71,8 @@ export function Map(props: MapProps): React.JSX.Element {
 
     return () => {
       cancelled = true;
+      const host = hostRef.current as (HTMLDivElement & { _mapCleanup?: () => void }) | null;
+      host?._mapCleanup?.();
       markerRef.current?.remove();
       markerRef.current = null;
       mapRef.current?.remove();
