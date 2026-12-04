@@ -467,7 +467,9 @@ function mapboxTokenConfigured() {
 
 async function main() {
   process.on('SIGINT', () => {
-    console.log('\nStopping the web app and GPS aggregator. Postgres and the ICP replica keep running.');
+    console.log(
+      '\nStopping the web app and GPS aggregator. Postgres and the ICP replica keep running.\nBefore shutting down the computer, run: npm run demo:stop'
+    );
     stopChildren();
     process.exit(0);
   });
@@ -509,6 +511,7 @@ RideFair demo is running.
   Driver: Demo location → Near Dupont Circle, then Go Online
 
 Ctrl+C stops the web app and GPS aggregator. Postgres and the ICP replica keep running.
+Before shutting down the computer, run: npm run demo:stop
 `);
   if (!mapboxTokenConfigured()) {
     console.log(
