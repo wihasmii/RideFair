@@ -282,7 +282,9 @@ npm run demo
 
 This starts Postgres (Docker), the ICP replica, the GPS aggregator, and the web app at **`http://localhost:8081`**. It rewrites canister IDs in `frontend/src/services/icp.ts` and the Motoko cross-canister references, and redeploys any canister whose ID changed.
 
-Ctrl+C stops the web app and aggregator. Postgres and the replica keep running.
+Ctrl+C stops the web app and aggregator. Postgres and the replica keep running. Run `npm run demo:stop` before shutting down the computer so the replica saves its data cleanly.
+
+If the computer restarted while the replica was running, `npm run demo` repairs the incomplete replica data (keeping accounts and rides). If that fails, it resets to a fresh replica and moves the old data to `~/.local/share/dfx/ridefair-replica-backup` (latest copy only). Logic lives in `scripts/replica-state.mjs`; tests run with `npm run test:scripts`.
 
 **By hand** (three terminals), if you are not using the script:
 
@@ -330,6 +332,7 @@ See `agent_docs/testing.md` → *Phase 3c* and `ridefair-canisters/docs/smoke_te
 | `GPS aggregator error: 502` | Aggregator not running | `cd gps-aggregator && npm run dev` |
 | `Only ride_canister may perform this action` | Stale payment canister ID | Sync IDs + redeploy |
 | `No drivers available` | No driver online near pickup | Driver: Go Online |
+| `Failed to initialize PocketIC ... 400 Bad Request` (repeats forever) | Replica data incomplete after an unclean shutdown | `npm run demo` repairs it; `dfx start` by hand cannot |
 
 ---
 
@@ -338,6 +341,7 @@ See `agent_docs/testing.md` → *Phase 3c* and `ridefair-canisters/docs/smoke_te
 ```bash
 # Portfolio demo (from repo root)
 npm run demo
+npm run demo:stop   # stop the replica cleanly before shutdown
 
 # Frontend (from frontend/)
 npm run web:dev

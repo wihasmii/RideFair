@@ -14,6 +14,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  POCKET_IC_FAILURE,
+  backupDirFor,
+  dfxNetworkDir,
+  repairReplicaData,
+  replicaDataDir,
+  resetReplicaData,
+  stateRootFor,
+} from './replica-state.mjs';
+import {
   CANISTER_NAMES,
   canistersToRedeploy,
   syncCanisterSources,
@@ -252,6 +261,96 @@ async function readCanisterIds() {
   return ids;
 }
 
+/**
+ * Run `dfx start --background`. Resolves false as soon as PocketIC rejects the
+ * saved data, rather than letting dfx retry forever.
+ *
+ * @returns {Promise<boolean>}
+ */
+function tryStartReplica() {
+  return new Promise((resolve, reject) => {
+    const child = spawn('dfx', ['start', '--background'], { cwd: canistersDir, env: process.env });
+    let settled = false;
+    const finish = async (/** @type {boolean | Error} */ outcome) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      // The background replica inherits these pipes; stop reading so its logs stay out of ours.
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      if (outcome !== true) {
+        child.kill('SIGTERM');
+        await run('dfx', ['stop'], { cwd: canistersDir, quiet: true, timeoutMs: 60000 }).catch(
+          () => undefined
+        );
+      }
+      if (outcome instanceof Error) reject(outcome);
+      else resolve(outcome);
+    };
+    const timer = setTimeout(() => {
+      void finish(new Error('dfx start did not finish within 3 minutes'));
+    }, 180000);
+    const onOutput = (/** @type {Buffer} */ chunk) => {
+      const text = chunk.toString();
+      if (POCKET_IC_FAILURE.test(text)) {
+        void finish(false);
+        return;
+      }
+      process.stdout.write(text);
+    };
+    child.stdout?.on('data', onOutput);
+    child.stderr?.on('data', onOutput);
+    child.on('error', (error) => {
+      void finish(error);
+    });
+    // 'exit', not 'close': the background replica keeps the pipes open after dfx returns.
+    child.on('exit', (code) => {
+      void finish(code === 0 ? true : new Error(`dfx start exited ${code ?? 'unknown'}`));
+    });
+  });
+}
+
+async function startReplica() {
+  step('Starting the ICP replica');
+  if (await tryStartReplica()) return;
+
+  const networkDir = dfxNetworkDir();
+  const dataDir = replicaDataDir(networkDir);
+  if (!dataDir) {
+    throw new Error(
+      'The ICP replica failed to start and there is no saved data to recover. Run dfx start in ridefair-canisters/ to see the full error.'
+    );
+  }
+
+  step(
+    'The replica could not load its saved data. This usually means the computer restarted while it was running. Repairing it'
+  );
+  const { stdout: cacheDir } = await run('dfx', ['cache', 'show'], {
+    cwd: canistersDir,
+    quiet: true,
+    timeoutMs: 15000,
+  });
+  const repair = await repairReplicaData(
+    path.join(cacheDir.trim(), 'pocket-ic'),
+    stateRootFor(dataDir)
+  );
+  if (repair.ok) {
+    step('Repaired. Starting the ICP replica with your existing accounts and rides');
+    if (await tryStartReplica()) return;
+    console.log('The replica still would not start after the repair.');
+  } else {
+    console.log(`Repair failed: ${repair.reason}`);
+  }
+
+  const backupDir = backupDirFor(networkDir);
+  step(`Resetting to a fresh replica. The previous data is saved in ${backupDir}`);
+  resetReplicaData(dataDir, backupDir);
+  if (await tryStartReplica()) return;
+  throw new Error(
+    'The ICP replica failed to start even after a reset. Run dfx start in ridefair-canisters/ to see the full error.'
+  );
+}
+
 async function ensureReplica() {
   if (!(await commandExists('dfx'))) {
     throw new Error(
@@ -262,8 +361,7 @@ async function ensureReplica() {
     await run('dfx', ['ping'], { cwd: canistersDir, quiet: true, timeoutMs: 15000 });
     step('ICP replica is already running');
   } catch {
-    step('Starting the ICP replica');
-    await run('dfx', ['start', '--background'], { cwd: canistersDir, timeoutMs: 180000 });
+    await startReplica();
   }
 
   let ids = await readCanisterIds();
