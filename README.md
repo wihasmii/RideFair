@@ -8,9 +8,9 @@ RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko can
 
 ---
 
-## Why it exists (30-second pitch)
+## Why it exists
 
-Rideshare pricing is opaque — drivers and riders rarely see where each dollar goes. RideFair models a transparent alternative: fixed rates, an itemized receipt, and a verifiable proof hash after payment capture — while keeping PII and live GPS **off** the blockchain.
+Talking with my Uber and Lyft Drivers on the way to the Airport or home from the bar, I realized that the fee I paid was much larger than the earnings they received. Rideshare apps have undue influence over the markets they create, dictating rates, the available transactions, and engaging in price discrimination. Blockchain systems are suited to removing the bottlenecks that enable this power imbalance, and RideFair is the first step offering transparent pricing, verifiable receipts, and fast, secure payments.
 
 ---
 
@@ -190,7 +190,10 @@ RideFair/
 
 ## Screenshots
 
-_TBD — capture after a local two-browser demo (receipt + history)._ Web demo is the intended showcase path.
+<img width="1920" height="1009" alt="Screenshot from 2026-12-03 16-21-32" src="https://github.com/user-attachments/assets/80a10ad6-54bd-4b8c-bb01-e5741728af95" />
+<img width="1920" height="1009" alt="Screenshot from 2026-12-03 16-21-39" src="https://github.com/user-attachments/assets/482c673d-1987-4092-8058-b4f98508e5e5" />
+<img width="1920" height="1009" alt="Screenshot from 2026-12-04 13-40-22" src="https://github.com/user-attachments/assets/b72fec76-9343-4a57-95c2-b4f1697a8b99" />
+
 
 ---
 
