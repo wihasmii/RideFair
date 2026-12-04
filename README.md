@@ -51,8 +51,6 @@ Talking with my Uber and Lyft Drivers on the way to the Airport or home from the
 | PII (SSN, etc.) | Never on-chain | Privacy |
 | Cards | Stripe (stubbed) | PCI — not implemented in demo |
 
-Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md) · [`docs/RESUME_LINKEDIN.md`](docs/RESUME_LINKEDIN.md) · [`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md)
-
 ---
 
 ## Engineering signals (portfolio)
@@ -63,8 +61,8 @@ Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISI
 | Payment state machine | Mock authorize / capture / release; capture-failure path |
 | Correctness | Jest fare tests (`npm test`) aligned with Motoko fare math |
 | Access control | Participant-only `getRide`; indexed `getMyRides` |
-| Documented trade-offs | 8 ADRs in `docs/DECISIONS.md` |
-| Reproducible demo | README + `docs/DEMO.md` + canister smoke tests |
+| Documented trade-offs | Key decisions table below (payment timing, GPS, matching, PII) |
+| Reproducible demo | README quick start + [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/docs/smoke_tests.md) |
 
 ---
 
@@ -89,7 +87,17 @@ Opens **`http://localhost:8081`** (CORS proxy to the app, ICP, and GPS). The scr
 
 It also deploys canisters when needed and rewrites canister IDs in the frontend and Motoko sources.
 
-Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it. Manual multi-terminal startup: [`AGENTS.md`](AGENTS.md).
+Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it.
+
+**Manual multi-terminal startup** (if not using `npm run demo`):
+
+| Terminal | Directory | Command |
+|----------|-----------|---------|
+| 1 — ICP | `ridefair-canisters/` | `dfx start --background` then `dfx deploy` |
+| 2 — Web app | `frontend/` | `npm run web:dev` |
+| 3 — GPS | `gps-aggregator/` | `npm run dev` (requires PostgreSQL — see `gps-aggregator/.env.example`) |
+
+Use **`http://localhost:8081`** for ICP + GPS (proxy). After `dfx start --clean`, re-run `npm run demo` so canister IDs are rewritten.
 
 ### Stop
 
@@ -119,8 +127,6 @@ curl "http://localhost:8081/api/v2/status"
 
 ## Demo flow (two browsers)
 
-Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
-
 1. **Rider** — sign in, **Demo location: Dupont Circle** (or another landmark), set dropoff, confirm ride  
    → `requestRide` → **mock authorize** (hold) → matching  
 2. **Driver** — separate browser profile, Driver mode, **Demo location: Near Dupont Circle** (the matching “near” chip), **Go Online**  
@@ -128,7 +134,7 @@ Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
 3. Both see **ReceiptScreen** (fare breakdown + verification code when captured)  
 4. Open **Past rides** / **Ride history** → same receipt → share / copy proof  
 
-CLI smoke tests: [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/docs/smoke_tests.md) · API narrative: [`docs/CANISTER_API_TOUR.md`](docs/CANISTER_API_TOUR.md)
+CLI smoke tests: [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/docs/smoke_tests.md)
 
 ---
 
@@ -142,8 +148,6 @@ CLI smoke tests: [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/d
 | Matching | Client-side B1 orchestrator | Simple for MVP; no server retries / accept timeout yet |
 | Navigation | External system maps | Skip in-app turn-by-turn for portfolio scope |
 | PII | Never on ICP | Non-negotiable |
-
-Full list: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ---
 
@@ -171,7 +175,7 @@ npm run typecheck
 npm run lint
 ```
 
-Manual checklist: [`agent_docs/testing.md`](agent_docs/testing.md) (Phase 3c receipt / history)
+Manual verify: complete the two-browser demo flow above, then run canister smoke tests in [`ridefair-canisters/docs/smoke_tests.md`](ridefair-canisters/docs/smoke_tests.md).
 
 ---
 
@@ -179,12 +183,10 @@ Manual checklist: [`agent_docs/testing.md`](agent_docs/testing.md) (Phase 3c rec
 
 ```text
 RideFair/
-├── frontend/              # Expo React Native + web demo
-├── ridefair-canisters/     # Motoko canisters + smoke_tests.md
-├── gps-aggregator/        # Express + WebSocket + PostgreSQL
-├── docs/                  # ARCHITECTURE, DECISIONS, DEMO, CANISTER_API_TOUR (+ historical PRD)
-├── agent_docs/            # Agent/dev reference (stack, patterns, testing)
-└── AGENTS.md              # Source of truth (Portfolio Edition)
+├── frontend/               # Expo React Native + web demo
+├── ridefair-canisters/     # Motoko canisters + docs/smoke_tests.md
+├── gps-aggregator/         # Express + WebSocket + PostgreSQL
+└── scripts/                # Demo orchestration + replica repair
 ```
 
 ---
