@@ -80,6 +80,8 @@ That starts Postgres, the local ICP replica, the GPS aggregator, and the web app
 
 Ctrl+C stops the web app and GPS aggregator. Postgres and the replica keep running, so the next `npm run demo` reuses them.
 
+Before shutting down your computer, run `npm run demo:stop` to stop the replica cleanly. If the computer restarts while the replica is running, its saved data is left incomplete. The next `npm run demo` repairs it and keeps your accounts and rides. If the repair fails, the script resets to a fresh replica and moves the old data to `~/.local/share/dfx/ridefair-replica-backup`, keeping only the latest copy.
+
 Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it.
 
 If Postgres is already installed, create `gps-aggregator/.env` with your `DATABASE_URL` before the first run and the script will use that database instead of Docker. To start each process yourself, use the checklist in [`AGENTS.md`](AGENTS.md).
