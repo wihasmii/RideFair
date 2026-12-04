@@ -4,7 +4,7 @@
 
 > **Scope:** This is a **technical MVP**, not a live transportation network. Regulatory / TNC licensing constraints make a closed beta impractical. Payments use a **mock rail**; canisters and GPS run **locally**. No real money moves.
 
-RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run web:dev`).
+RideFair demonstrates hybrid system design: **Internet Computer (ICP) Motoko canisters** for trust and settlement records, **off-chain Node + PostgreSQL** for real-time GPS, and a **React Native** client with rider/driver modes. Primary demo path is **web** (`npm run demo` from the repo root).
 
 ---
 
@@ -70,40 +70,41 @@ Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISI
 
 ## Quick start (local demo)
 
-You need three terminals, **PostgreSQL** for the GPS aggregator, and [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/).
+**Prerequisites:** [Node.js](https://nodejs.org/), [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/), and either [Docker](https://docs.docker.com/get-docker/) or a local Postgres you point at with `gps-aggregator/.env` (see `gps-aggregator/.env.example`).
 
-### 1. ICP canisters
-
-```bash
-cd ridefair-canisters
-dfx start --background
-dfx deploy
-```
-
-After `dfx start --clean`, canister IDs change. Sync IDs into:
-
-- `frontend/src/services/icp.ts` → `CANISTER_IDS`
-- `payment_canister` ↔ `ride_canister` references (see [`AGENTS.md`](AGENTS.md) Local Dev Checklist)
-
-### 2. Web app + CORS proxy
+From the repo root:
 
 ```bash
-cd frontend
-npm install
-npm run web:dev
+npm run demo
 ```
 
-Open **`http://localhost:8081`** (canonical). Expo may also open `:8082` — use **8081** so ICP and `/gps` proxy correctly.
+Opens **`http://localhost:8081`** (CORS proxy to the app, ICP, and GPS). The script starts or reuses:
 
-### 3. GPS aggregator
+| Service | Port | Notes |
+|---------|------|--------|
+| Web app (use this URL) | **8081** | Proxy — do not use Expo’s internal `:8082` for ICP/GPS |
+| GPS aggregator | 3001 | Health: `http://127.0.0.1:3001/health` |
+| ICP replica | 4943 | `dfx ping` |
+| Postgres | 5432 | Docker only if nothing is already listening; otherwise uses `DATABASE_URL` in `gps-aggregator/.env` |
+
+It also deploys canisters when needed and rewrites canister IDs in the frontend and Motoko sources.
+
+Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it. Manual multi-terminal startup: [`AGENTS.md`](AGENTS.md).
+
+### Stop
+
+- **Ctrl+C** in the demo terminal stops the web app and GPS aggregator. Postgres and the ICP replica **keep running**, so the next `npm run demo` reuses them.
+- Before shutting down the computer, stop the replica cleanly:
 
 ```bash
-cd gps-aggregator
-# configure DATABASE_URL — see .env.example
-npm install
-npm run dev
-# health: http://127.0.0.1:3001/health
+npm run demo:stop
 ```
+
+Postgres is left up; use `docker compose down` if this demo started it via Docker.
+
+### Unclean shutdown recovery
+
+If the computer restarts while the replica is running, PocketIC’s saved data can be left incomplete (`Failed to initialize PocketIC … 400 Bad Request` if you run `dfx start` by hand). The next `npm run demo` detects that, repairs the data (accounts and rides kept), and only if repair fails resets to a fresh replica — moving the old data to `ridefair-replica-backup` under your dfx data directory (Linux: `~/.local/share/dfx/ridefair-replica-backup`; latest copy only). Logic: `scripts/replica-state.mjs` (`npm run test:scripts`).
 
 ### Sanity checks
 
@@ -120,10 +121,10 @@ curl "http://localhost:8081/api/v2/status"
 
 Interview-oriented steps: [`docs/DEMO.md`](docs/DEMO.md)
 
-1. **Rider** — sign in, set pickup/dropoff, confirm ride  
+1. **Rider** — sign in, **Demo location: Dupont Circle** (or another landmark), set dropoff, confirm ride  
    → `requestRide` → **mock authorize** (hold) → matching  
-2. **Driver** — separate identity, Driver mode, approved, **Go Online**  
-   → accept → en route → start → complete  
+2. **Driver** — separate browser profile, Driver mode, **Demo location: Near Dupont Circle** (the matching “near” chip), **Go Online**  
+   → accept → en route (Navigate opens Google Maps on web) → start → complete  
 3. Both see **ReceiptScreen** (fare breakdown + verification code when captured)  
 4. Open **Past rides** / **Ride history** → same receipt → share / copy proof  
 

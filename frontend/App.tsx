@@ -2,9 +2,10 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, Animated } from 'react-native';
 
 import { initMapbox } from '@/utils/initMapbox';
+import { useModeTransition } from './src/hooks/useModeTransition';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthStack } from './src/navigation/AuthStack';
 import { OnboardingScreen } from './src/screens/shared/OnboardingScreen';
@@ -17,9 +18,8 @@ export default function App(): React.JSX.Element {
   const isLoading = useAuthStore(s => s.isLoading);
   const needsOnboarding = useAuthStore(s => s.needsOnboarding);
   const initialize = useAuthStore(s => s.initialize);
-  const logout = useAuthStore(s => s.logout);
   const mode = useAppModeStore(state => state.mode);
-  const toggleMode = useAppModeStore(state => state.toggleMode);
+  const modeProgress = useModeTransition(mode);
 
   // Initialize Mapbox access token (native only; web skips to avoid mapbox-gl.css bundling)
   useEffect(() => {
@@ -38,6 +38,10 @@ export default function App(): React.JSX.Element {
   }, [initialize]);
 
   const isRider = mode === 'rider';
+  const bannerColor = modeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [RIDER_BLUE, DRIVER_GREEN],
+  });
 
   // Show loading state while checking for existing session.
   // Guard on isLoading alone — initialize() sets isAuthenticated before it
@@ -76,27 +80,12 @@ export default function App(): React.JSX.Element {
     );
   }
 
-  const handleLogout = (): void => {
-    logout();
-  };
-
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.container, { backgroundColor: BACKGROUND_LIGHT }]}>
-        <View style={[styles.modeBanner, { backgroundColor: isRider ? RIDER_BLUE : DRIVER_GREEN }]}>
+        <Animated.View style={[styles.modeBanner, { backgroundColor: bannerColor }]}>
           <Text style={styles.modeText}>{isRider ? 'Rider mode' : 'Driver mode'}</Text>
-        </View>
-
-        <View style={styles.toggleRow}>
-          <TouchableOpacity onPress={toggleMode} style={styles.toggleButton}>
-            <Text style={styles.toggleButtonText}>
-              Switch to {isRider ? 'Driver' : 'Rider'} mode
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleLogout} style={styles.signOutButton}>
-            <Text style={styles.signOutText}>Sign out</Text>
-          </TouchableOpacity>
-        </View>
+        </Animated.View>
 
         <View style={styles.navContainer}>
           <AppNavigator />
@@ -136,29 +125,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
     textAlign: 'center',
-  },
-  toggleRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    alignItems: 'center',
-    gap: 12,
-  },
-  toggleButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#212121',
-  },
-  toggleButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  signOutButton: {
-    paddingVertical: 8,
-  },
-  signOutText: {
-    fontSize: 14,
-    color: '#616161',
   },
   navContainer: {
     flex: 1,
