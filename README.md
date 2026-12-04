@@ -70,21 +70,41 @@ Deeper writeups: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISI
 
 ## Quick start (local demo)
 
-Install [Node.js](https://nodejs.org/), [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/), and [Docker](https://docs.docker.com/get-docker/). Then, from the repo root:
+**Prerequisites:** [Node.js](https://nodejs.org/), [dfx](https://internetcomputer.org/docs/current/developer-docs/setup/install/), and either [Docker](https://docs.docker.com/get-docker/) or a local Postgres you point at with `gps-aggregator/.env` (see `gps-aggregator/.env.example`).
+
+From the repo root:
 
 ```bash
 npm run demo
 ```
 
-That starts Postgres, the local ICP replica, the GPS aggregator, and the web app, and writes canister IDs into the frontend and Motoko sources after deploy. Open **`http://localhost:8081`**.
+Opens **`http://localhost:8081`** (CORS proxy to the app, ICP, and GPS). The script starts or reuses:
 
-Ctrl+C stops the web app and GPS aggregator. Postgres and the replica keep running, so the next `npm run demo` reuses them.
+| Service | Port | Notes |
+|---------|------|--------|
+| Web app (use this URL) | **8081** | Proxy — do not use Expo’s internal `:8082` for ICP/GPS |
+| GPS aggregator | 3001 | Health: `http://127.0.0.1:3001/health` |
+| ICP replica | 4943 | `dfx ping` |
+| Postgres | 5432 | Docker only if nothing is already listening; otherwise uses `DATABASE_URL` in `gps-aggregator/.env` |
 
-Before shutting down your computer, run `npm run demo:stop` to stop the replica cleanly. If the computer restarts while the replica is running, its saved data is left incomplete. The next `npm run demo` repairs it and keeps your accounts and rides. If the repair fails, the script resets to a fresh replica and moves the old data to `~/.local/share/dfx/ridefair-replica-backup`, keeping only the latest copy.
+It also deploys canisters when needed and rewrites canister IDs in the frontend and Motoko sources.
 
-Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it.
+Map tiles need `EXPO_PUBLIC_MAPBOX_TOKEN` in `frontend/.env` (see `frontend/.env.example`). The rest of the demo runs without it. Manual multi-terminal startup: [`AGENTS.md`](AGENTS.md).
 
-If Postgres is already installed, create `gps-aggregator/.env` with your `DATABASE_URL` before the first run and the script will use that database instead of Docker. To start each process yourself, use the checklist in [`AGENTS.md`](AGENTS.md).
+### Stop
+
+- **Ctrl+C** in the demo terminal stops the web app and GPS aggregator. Postgres and the ICP replica **keep running**, so the next `npm run demo` reuses them.
+- Before shutting down the computer, stop the replica cleanly:
+
+```bash
+npm run demo:stop
+```
+
+Postgres is left up; use `docker compose down` if this demo started it via Docker.
+
+### Unclean shutdown recovery
+
+If the computer restarts while the replica is running, PocketIC’s saved data can be left incomplete (`Failed to initialize PocketIC … 400 Bad Request` if you run `dfx start` by hand). The next `npm run demo` detects that, repairs the data (accounts and rides kept), and only if repair fails resets to a fresh replica — moving the old data to `ridefair-replica-backup` under your dfx data directory (Linux: `~/.local/share/dfx/ridefair-replica-backup`; latest copy only). Logic: `scripts/replica-state.mjs` (`npm run test:scripts`).
 
 ### Sanity checks
 
