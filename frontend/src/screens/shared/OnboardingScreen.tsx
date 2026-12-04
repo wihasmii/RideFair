@@ -23,16 +23,19 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { RIDER_BLUE, BACKGROUND_LIGHT, TEXT_PRIMARY } from '../../theme/colors';
 
 export function OnboardingScreen(): React.JSX.Element {
-  const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
-  const isLoading = useAuthStore((s) => s.isLoading);
-  const logout = useAuthStore((s) => s.logout);
+  const completeOnboarding = useAuthStore(s => s.completeOnboarding);
+  const isLoading = useAuthStore(s => s.isLoading);
+  const logout = useAuthStore(s => s.logout);
+
+  const signInEmail = useAuthStore(s => s.signInEmail);
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(signInEmail ?? '');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleContinue = async (): Promise<void> => {
+    if (isLoading) return;
     setError(null);
 
     // Basic validation
@@ -57,6 +60,10 @@ export function OnboardingScreen(): React.JSX.Element {
     }
   };
 
+  const submitFromKeyboard = (): void => {
+    void handleContinue();
+  };
+
   const handleSignOut = (): void => {
     logout();
   };
@@ -74,14 +81,15 @@ export function OnboardingScreen(): React.JSX.Element {
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.logo}>RideFair</Text>
-            <Text style={styles.tagline}>Almost there!</Text>
+            <Text style={styles.tagline}>Step 2 of 2</Text>
           </View>
 
           {/* Main content */}
           <View style={styles.main}>
             <Text style={styles.title}>Create Your Profile</Text>
             <Text style={styles.subtitle}>
-              We just need a few details to get you started
+              We just need a few details, then you can request a ride. Apply to drive anytime from
+              Driver mode.
             </Text>
 
             {/* Form */}
@@ -97,6 +105,8 @@ export function OnboardingScreen(): React.JSX.Element {
                   autoCapitalize="words"
                   autoComplete="name"
                   editable={!isLoading}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
 
@@ -111,7 +121,9 @@ export function OnboardingScreen(): React.JSX.Element {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
-                  editable={!isLoading}
+                  editable={!isLoading && !signInEmail}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
 
@@ -126,6 +138,8 @@ export function OnboardingScreen(): React.JSX.Element {
                   keyboardType="phone-pad"
                   autoComplete="tel"
                   editable={!isLoading}
+                  returnKeyType="go"
+                  onSubmitEditing={submitFromKeyboard}
                 />
               </View>
             </View>

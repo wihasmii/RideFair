@@ -310,7 +310,7 @@ func calculateFare(distance: Float, duration: Int) : FareBreakdown {
   let total = baseFare + distanceFare + timeFare;
   
   let taxRate = 0.08;
-  let platformFeeRate = 0.10;
+  let platformFeeRate = 0.0; // No platform cut
   let insuranceFixed = 1.00;
   
   let tax = total * taxRate;

@@ -7,6 +7,8 @@
 
 import * as Location from 'expo-location';
 
+import { getDemoLocation } from './demoLocation';
+
 export interface Coordinates {
   lat: number;
   lon: number;
@@ -25,6 +27,16 @@ export interface LocationErrorResult {
 }
 
 export type GetLocationResult = LocationResult | LocationErrorResult;
+
+let lastKnownPosition: Coordinates | null = null;
+
+/**
+ * Best position available without waiting: the demo override, else the last
+ * successful fix this session. Lets a remounted map open in the right place.
+ */
+export function getLastKnownPosition(): Coordinates | null {
+  return getDemoLocation() ?? lastKnownPosition;
+}
 
 /**
  * Request location permission (when in use).
@@ -48,6 +60,11 @@ export async function hasPermission(): Promise<boolean> {
  * Call requestPermissions() first if you haven't already.
  */
 export async function getCurrentPosition(): Promise<GetLocationResult> {
+  const demo = getDemoLocation();
+  if (demo) {
+    return { ok: true, coords: demo };
+  }
+
   try {
     const granted = await hasPermission();
     if (!granted) {
@@ -58,13 +75,11 @@ export async function getCurrentPosition(): Promise<GetLocationResult> {
       accuracy: Location.Accuracy.Balanced,
     });
 
-    return {
-      ok: true,
-      coords: {
-        lat: location.coords.latitude,
-        lon: location.coords.longitude,
-      },
+    lastKnownPosition = {
+      lat: location.coords.latitude,
+      lon: location.coords.longitude,
     };
+    return { ok: true, coords: lastKnownPosition };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (message.includes('permission') || message.includes('denied')) {

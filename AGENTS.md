@@ -6,7 +6,7 @@
 **Goal:** Portfolio-grade full-stack project demonstrating transparent rideshare economics, hybrid on-chain/off-chain architecture, and production-shaped engineering (state machines, payments, mobile UX)  
 **Why portfolio (not live beta):** Regulatory and TNC licensing constraints make a real closed beta impractical. The codebase is a **technical MVP** — runnable locally, documented, and interview-ready — not a live transportation network.  
 **Stack:** React Native + TypeScript + Zustand | ICP Canisters (Motoko) | Node.js + PostgreSQL (off-chain) | Mapbox | NFID | Stripe (stubbed)  
-**Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build); **web is the primary demo path** (`npm run web:dev`)  
+**Platforms:** iOS and Android (React Native; no Expo Go on Android due to @rnmapbox/maps — use dev build); **web is the primary demo path** (`npm run demo` from the repo root)  
 **Current Phase:** Portfolio polish — documentation, demo narrative, resume packaging  
 **Primary audience:** Future employers (full-stack, mobile, or backend/systems roles)
 
@@ -125,12 +125,13 @@ Transparent receipts are **discoverable, shareable, and test-covered**:
 
 - **Driver — `DriverEnRouteScreen`:** External system maps for navigation; **`startRide`** / **`completeRide`** wired; proximity prompts (~50 m).
 - **Rider — `WaitingScreen`:** **`LiveTrackingView`** + **`TrackingMap`** (native Mapbox; web placeholder).
-- **Maps / bundling:** Platform-specific **`Map.native.tsx` / `Map.web.tsx`**, **`TrackingMap.*`**, **`initMapbox.*`**
+- **Maps / bundling:** Native uses `@rnmapbox/maps`. Web loads Mapbox GL only from `Map.web.tsx` / `TrackingMap.web.tsx` (CDN), so the native bundle stays split.
+- **Demo location (web):** Rider chips are landmarks (Dupont Circle, Arlington Cemetery, Navy Yard, and others). Driver chips are ~0.5 km from the same landmarks so matching still works. Stored per browser profile. **Navigate** on web opens Google Maps with an explicit origin.
 - **In-app turn-by-turn:** Deferred — external maps (Option C) is sufficient for portfolio demo.
 
 ### Canisters and backend
 
-- **Canister set:** `user_canister`, `driver_canister`, `location_canister`, `ride_canister`, **`payment_canister`**. Shared **`types.mo`**; **`payment_canister`** hardcodes local **`ride_canister_id`** — re-sync after `dfx start --clean` (see Local Dev Checklist).
+- **Canister set:** `user_canister`, `driver_canister`, `location_canister`, `ride_canister`, **`payment_canister`**. Shared **`types.mo`**. Cross-canister IDs are hardcoded; **`npm run demo`** rewrites them after deploy (see Local Dev Checklist).
 - **GPS aggregator** (`gps-aggregator/`) — Express + WebSocket :3001, PostgreSQL + geohash; runs **locally** for demo.
 - **Matching (B1)** — client-side **`orchestrator.runMatching`**; B2 backend orchestrator deferred.
 - **Tooling** — ESLint, Prettier, Husky, lint-staged, Jest, typecheck.
@@ -271,7 +272,21 @@ Full STAR scripts + pitches: **[`docs/INTERVIEW_PREP.md`](docs/INTERVIEW_PREP.md
 
 Use this for portfolio demos and smoke verification.
 
-### 1. Start services (three terminals)
+### 1. Start the demo
+
+From the repo root, with Node, dfx, and Docker (or a local Postgres via `gps-aggregator/.env`):
+
+```bash
+npm run demo
+```
+
+This starts or reuses Postgres, the ICP replica, the GPS aggregator (`:3001`), and the web app at **`http://localhost:8081`** (proxy; Expo’s `:8082` is internal). It rewrites canister IDs in `frontend/src/services/icp.ts` and the Motoko cross-canister references, and redeploys any canister whose ID changed.
+
+Ctrl+C stops the web app and aggregator. Postgres and the replica keep running. Run `npm run demo:stop` before shutting down the computer so the replica saves its data cleanly.
+
+If the computer restarted while the replica was running, `npm run demo` repairs the incomplete replica data (keeping accounts and rides). If that fails, it resets to a fresh replica and moves the old data to `ridefair-replica-backup` under the dfx data directory (Linux: `~/.local/share/dfx/ridefair-replica-backup`; latest copy only). Logic lives in `scripts/replica-state.mjs`; tests run with `npm run test:scripts`.
+
+**By hand** (three terminals), if you are not using the script:
 
 | Terminal | Directory | Command |
 |----------|-----------|---------|
@@ -279,21 +294,18 @@ Use this for portfolio demos and smoke verification.
 | 2 — Web app | `frontend/` | `npm run web:dev` |
 | 3 — GPS | `gps-aggregator/` | `npm run dev` (requires **PostgreSQL** — see `gps-aggregator/.env.example`) |
 
-Open **`http://localhost:8081`** (CORS proxy). `:8081` is the canonical URL for ICP + GPS proxy.
+`:8081` is the canonical URL for ICP + GPS proxy.
 
 ### 2. After `dfx start --clean`
 
-Canister IDs change. Sync before testing:
+Canister IDs change. Run `npm run demo` again — it reads `dfx canister id` and updates:
 
-```bash
-cd ridefair-canisters
-dfx canister id ride_canister
-dfx canister id payment_canister
-dfx canister id user_canister
-dfx deploy payment_canister ride_canister
-```
+- `frontend/src/services/icp.ts` → `CANISTER_IDS`
+- `user_canister` and `location_canister` → driver canister id
+- `ride_canister` → payment canister id
+- `payment_canister` → ride canister id
 
-Update **`CANISTER_IDS`** in `frontend/src/services/icp.ts` to match.
+Then it redeploys the Motoko files that changed.
 
 ### 3. Sanity checks
 
@@ -320,13 +332,18 @@ See `agent_docs/testing.md` → *Phase 3c* and `ridefair-canisters/docs/smoke_te
 | `GPS aggregator error: 502` | Aggregator not running | `cd gps-aggregator && npm run dev` |
 | `Only ride_canister may perform this action` | Stale payment canister ID | Sync IDs + redeploy |
 | `No drivers available` | No driver online near pickup | Driver: Go Online |
+| `Failed to initialize PocketIC ... 400 Bad Request` (repeats forever) | Replica data incomplete after an unclean shutdown | `npm run demo` repairs it (or resets + backs up); `dfx start` by hand cannot |
 
 ---
 
 ## Commands Reference
 
 ```bash
-# Frontend (from frontend/) — primary portfolio demo
+# Portfolio demo (from repo root)
+npm run demo
+npm run demo:stop   # stop the replica cleanly before shutdown
+
+# Frontend (from frontend/)
 npm run web:dev
 npm run lint && npm run typecheck && npm test
 

@@ -80,8 +80,8 @@ describe('calculateFare', () => {
     expect(result.total).toBeCloseTo(18.90, 2);
     expect(result.tax).toBeCloseTo(1.512, 2);
     expect(result.insurance).toBe(1.00);
-    expect(result.platformFee).toBeCloseTo(1.89, 2);
-    expect(result.driverEarnings).toBeCloseTo(14.498, 2);
+    expect(result.platformFee).toBe(0);
+    expect(result.driverEarnings).toBeCloseTo(16.388, 2);
   });
 
   it('returns base fare when distance and duration are zero', () => {
@@ -92,7 +92,7 @@ describe('calculateFare', () => {
   it('keeps breakdown math internally consistent', () => {
     const result = calculateFare(12.5, 25 * 60);
     expect(result.tax).toBeCloseTo(result.total * 0.08, 6);
-    expect(result.platformFee).toBeCloseTo(result.total * 0.1, 6);
+    expect(result.platformFee).toBe(0);
     expect(result.driverEarnings).toBeCloseTo(
       result.total - result.tax - result.insurance - result.platformFee,
       6

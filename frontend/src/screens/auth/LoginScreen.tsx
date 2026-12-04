@@ -5,65 +5,110 @@
  * No crypto jargon - users see "Sign in with Email" (per CLAUDE.md).
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
   View,
+  TextInput,
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { isDevMode } from '../../services/auth';
 import { useAuthStore } from '../../store/useAuthStore';
 import { RIDER_BLUE, BACKGROUND_LIGHT, TEXT_PRIMARY } from '../../theme/colors';
+import { normalizeSignInEmail } from '../../utils/demoSignIn';
 
 export function LoginScreen(): React.JSX.Element {
-  const login = useAuthStore((s) => s.login);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const login = useAuthStore(s => s.login);
+  const isLoading = useAuthStore(s => s.isLoading);
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const demoSignIn = isDevMode();
 
   const handleSignIn = async (): Promise<void> => {
+    if (isLoading) return;
+    setError(null);
+    if (demoSignIn) {
+      const normalized = normalizeSignInEmail(email);
+      if (!normalized) {
+        setError('Enter a valid email to sign in.');
+        return;
+      }
+      const success = await login(normalized);
+      if (!success) {
+        setError('Sign in failed. Check that the local services are running.');
+      }
+      return;
+    }
     await login();
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
-        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.logo}>RideFair</Text>
-          <Text style={styles.tagline}>Transparent rides, fair earnings</Text>
+          <Text style={styles.tagline}>Step 1 of 2 · Transparent rides, fair earnings</Text>
         </View>
 
-        {/* Main content */}
         <View style={styles.main}>
           <Text style={styles.title}>Welcome</Text>
           <Text style={styles.subtitle}>
-            Sign in to request rides or start driving
+            {demoSignIn
+              ? 'Enter your email to begin. Next you will create a profile.'
+              : 'Sign in to begin. Next you will create a profile.'}
           </Text>
 
-          {/* Sign in button */}
+          {demoSignIn ? (
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              placeholderTextColor="#9E9E9E"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              editable={!isLoading}
+              returnKeyType="go"
+              onSubmitEditing={() => {
+                void handleSignIn();
+              }}
+              accessibilityLabel="Email"
+            />
+          ) : null}
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
           <TouchableOpacity
             style={[styles.primaryButton, isLoading && styles.buttonDisabled]}
-            onPress={handleSignIn}
+            onPress={() => {
+              void handleSignIn();
+            }}
             disabled={isLoading}
             activeOpacity={0.8}
+            accessibilityRole="button"
           >
             {isLoading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.primaryButtonText}>Sign in with Email</Text>
+              <Text style={styles.primaryButtonText}>
+                {demoSignIn ? 'Sign in' : 'Sign in with Email'}
+              </Text>
             )}
           </TouchableOpacity>
 
-          {/* Info text */}
           <Text style={styles.infoText}>
-            You&apos;ll be redirected to sign in securely.{'\n'}
-            No password needed - just verify your email.
+            {demoSignIn
+              ? 'Use the same email to return to this account. A different email is a different profile.'
+              : "You'll be redirected to sign in securely.\nNo password needed - just verify your email."}
           </Text>
         </View>
 
-        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             By continuing, you agree to our Terms of Service and Privacy Policy
@@ -117,6 +162,23 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 32,
     lineHeight: 24,
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: TEXT_PRIMARY,
+    marginBottom: 12,
+  },
+  errorText: {
+    color: '#C62828',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 12,
   },
   primaryButton: {
     backgroundColor: RIDER_BLUE,

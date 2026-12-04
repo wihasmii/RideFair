@@ -2,7 +2,7 @@
 
 Use this to walk a reviewer through RideFair in ~10 minutes. Prefer **web** at `http://localhost:8081`.
 
-Prerequisites: services running (see [README](../README.md) Quick start). Two browser profiles (or normal + incognito).
+Prerequisites: `npm run demo` from the repo root (see [README](../README.md) Quick start). Two browser profiles (or normal + incognito).
 
 ---
 
@@ -16,7 +16,7 @@ Optional whiteboard: hybrid diagram in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Bring-up (2 minutes)
 
-Show three terminals or a checklist:
+Show `npm run demo`, then this checklist:
 
 | Check | Command / URL |
 |-------|----------------|
@@ -34,19 +34,20 @@ Show three terminals or a checklist:
 1. Incognito → sign in as **driver** identity  
 2. Switch to **Driver** mode (green)  
 3. If needed: Apply to Drive / ensure approved (dev/manual)  
-4. **Go Online**
+4. Set **Demo location** to **Near Dupont Circle** (driver chips are “near” a landmark; rider chips are the landmark itself)  
+5. **Go Online**
 
-**Say:** “Online publishes location to the aggregator over WebSocket. Matching is off-chain for cost; assignment is recorded on the ride canister.”
+**Say:** “Online publishes location to the aggregator over WebSocket. On web, demo location presets let two browsers on one laptop sit in different places. Matching is off-chain for cost; assignment is recorded on the ride canister.”
 
 ---
 
 ## 3. Rider request + authorize (2 minutes)
 
-1. Other tab → **rider** identity  
-2. Set pickup/dropoff (DC-area coords work well)  
-3. Confirm ride  
+1. Other browser profile → **rider** identity  
+2. Set **Demo location** to **Dupont Circle**  
+3. Set dropoff, confirm ride  
 
-**Say:** “Before matching we authorize a hold on estimated fare plus about 20% — authorize early so we don’t match a free ride. Capture happens later inside complete.”
+**Say:** “Before matching we authorize a hold on estimated fare plus about 20% — authorize early so we don’t match a free ride. Capture happens later inside complete. The map is Mapbox on web. Navigate to pickup starts at the driver’s demo location; navigate to dropoff starts at the rider’s pickup.”
 
 Watch for waiting / matched state.
 
@@ -69,6 +70,7 @@ Driver:
 Both sides:
 
 1. **ReceiptScreen** — identical totals, RideFair fee 10%, driver earnings  
+
 2. Driver callout vs industry take (if driver mode)  
 3. **Copy verification code** / expand proof / **Share receipt**  
 4. Home → **Past rides** / **Ride history** → reopen receipt  

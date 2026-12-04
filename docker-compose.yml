@@ -1,0 +1,22 @@
+# Local Postgres for the portfolio demo. Started by `npm run demo`.
+name: ridefair
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ridefair
+      POSTGRES_PASSWORD: ridefair_local
+      POSTGRES_DB: ridefair_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ridefair_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ridefair -d ridefair_dev"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  ridefair_pgdata:

@@ -1,5 +1,5 @@
 /**
- * Driver home: Go Online toggle, map placeholder, and approval states.
+ * Driver home: Go Online toggle, map, and approval states.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -20,14 +20,18 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { IncomingRideCard } from '../../components/driver/IncomingRideCard';
+import { DemoLocationBar } from '../../components/common/DemoLocationBar';
 import { Map } from '../../components/common/Map';
+import { ModeToggle } from '../../components/common/ModeToggle';
 import * as gpsAggregator from '../../services/gpsAggregator';
 import {
   getCurrentPosition,
+  getLastKnownPosition,
   requestPermissions,
   type Coordinates,
   type GetLocationResult,
 } from '../../services/location';
+import { getDemoLocation } from '../../services/demoLocation';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useDriverRidesStore } from '../../store/useDriverRidesStore';
 import { useDriverStore } from '../../store/useDriverStore';
@@ -41,9 +45,10 @@ type DriverNav = NativeStackNavigationProp<DriverStackParamList, 'DriverHome'>;
 
 export function DriverHomeScreen(): React.JSX.Element {
   const navigation = useNavigation<DriverNav>();
-  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [initialLocation] = useState(getLastKnownPosition);
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(initialLocation);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(initialLocation === null);
 
   const principal = useAuthStore(s => s.principal);
   const refreshUser = useAuthStore(s => s.refreshUser);
@@ -65,13 +70,13 @@ export function DriverHomeScreen(): React.JSX.Element {
     licensePlate: '',
   });
 
-  const fetchLocation = useCallback(async () => {
-    setIsLoadingLocation(true);
+  const fetchLocation = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingLocation(true);
     setLocationError(null);
 
     const granted = await requestPermissions();
-    if (!granted) {
-      setLocationError('Location permission denied');
+    if (!granted && !getDemoLocation()) {
+      setLocationError('Location permission denied. Pick a demo location instead.');
       setIsLoadingLocation(false);
       return;
     }
@@ -92,8 +97,8 @@ export function DriverHomeScreen(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    fetchLocation();
-  }, [fetchLocation]);
+    fetchLocation(initialLocation !== null);
+  }, [fetchLocation, initialLocation]);
 
   useEffect(() => {
     fetchDriverProfile();
@@ -138,6 +143,7 @@ export function DriverHomeScreen(): React.JSX.Element {
   );
 
   const handleApplySubmit = useCallback(async () => {
+    if (isSubmitting) return;
     const year = parseInt(vehicle.year, 10);
     if (
       !vehicle.make.trim() ||
@@ -171,19 +177,32 @@ export function DriverHomeScreen(): React.JSX.Element {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicle, applyToDrive, refreshUser]);
+  }, [isSubmitting, vehicle, applyToDrive, refreshUser]);
+
+  const submitApplyFromKeyboard = (): void => {
+    void handleApplySubmit();
+  };
 
   const center = userLocation ?? DEFAULT_CENTER;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.historyLink}
-        onPress={() => navigation.navigate('RideHistory')}
-        accessibilityLabel="Ride history"
-      >
-        <Text style={styles.historyLinkText}>Ride history</Text>
-      </TouchableOpacity>
+      <View style={styles.topLinks}>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={() => navigation.navigate('Profile')}
+          accessibilityLabel="View profile"
+        >
+          <Text style={styles.historyLinkText}>Profile</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.historyLink}
+          onPress={() => navigation.navigate('RideHistory')}
+          accessibilityLabel="Ride history"
+        >
+          <Text style={styles.historyLinkText}>Ride history</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.mapContainer}>
         {isLoadingLocation ? (
           <View style={styles.loadingMap}>
@@ -193,20 +212,36 @@ export function DriverHomeScreen(): React.JSX.Element {
         ) : (
           <Map center={center} userLocation={userLocation} accentColor={DRIVER_GREEN} />
         )}
+        <DemoLocationBar
+          role="driver"
+          accentColor={DRIVER_GREEN}
+          onChange={() => {
+            void fetchLocation(true);
+            gpsAggregator.pingNow();
+          }}
+        />
       </View>
 
       <View style={styles.card}>
         {isLoading && !driverProfile ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={DRIVER_GREEN} />
-            <Text style={styles.loadingLabel}>Loading driver status...</Text>
+          <View style={styles.panelHeader}>
+            <View style={[styles.panelCopy, styles.loadingRow]}>
+              <ActivityIndicator size="small" color={DRIVER_GREEN} />
+              <Text style={styles.loadingLabel}>Loading driver status...</Text>
+            </View>
+            <ModeToggle />
           </View>
         ) : !driverProfile ? (
           <View style={styles.stateContent}>
-            <Text style={styles.stateTitle}>Apply to Drive</Text>
-            <Text style={styles.stateSubtitle}>
-              Create a driver profile to start accepting ride requests.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={styles.stateTitle}>Apply to Drive</Text>
+                <Text style={styles.stateSubtitle}>
+                  Create a driver profile to start accepting ride requests.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
             <TouchableOpacity
               style={[styles.button, styles.buttonPrimary]}
               onPress={() => setShowApplyForm(true)}
@@ -218,39 +253,54 @@ export function DriverHomeScreen(): React.JSX.Element {
           </View>
         ) : driverProfile.backgroundCheckStatus === 'pending' ? (
           <View style={styles.stateContent}>
-            <Text style={styles.stateTitle}>Pending Approval</Text>
-            <Text style={styles.stateSubtitle}>
-              Your background check is in progress. You'll be notified when you're approved to go
-              online.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={styles.stateTitle}>Pending Approval</Text>
+                <Text style={styles.stateSubtitle}>
+                  Your background check is in progress. You'll be notified when you're approved to
+                  go online.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
           </View>
         ) : driverProfile.backgroundCheckStatus === 'rejected' ? (
           <View style={styles.stateContent}>
-            <Text style={[styles.stateTitle, styles.stateTitleError]}>Not Approved</Text>
-            <Text style={styles.stateSubtitle}>
-              Your application was not approved. Contact support for details.
-            </Text>
+            <View style={styles.panelHeader}>
+              <View style={styles.panelCopy}>
+                <Text style={[styles.stateTitle, styles.stateTitleError]}>Not Approved</Text>
+                <Text style={styles.stateSubtitle}>
+                  Your application was not approved. Contact support for details.
+                </Text>
+              </View>
+              <ModeToggle />
+            </View>
           </View>
         ) : (
           <View style={styles.stateContent}>
             <View style={styles.toggleRow}>
-              <Text style={styles.toggleLabel}>
-                {driverProfile.isOnline ? "You're online" : 'Go online'}
-              </Text>
-              <Switch
-                value={driverProfile.isOnline}
-                onValueChange={handleToggleOnline}
-                disabled={isLoading}
-                trackColor={{ false: '#E0E0E0', true: DRIVER_GREEN }}
-                thumbColor="#FFFFFF"
-                accessibilityLabel="Toggle online status"
-              />
+              <View style={styles.onlineBlock}>
+                <View style={styles.onlineRow}>
+                  <Text style={styles.toggleLabel}>
+                    {driverProfile.isOnline ? "You're online" : 'Go online'}
+                  </Text>
+                  <Switch
+                    value={driverProfile.isOnline}
+                    onValueChange={handleToggleOnline}
+                    disabled={isLoading}
+                    trackColor={{ false: '#E0E0E0', true: DRIVER_GREEN }}
+                    thumbColor="#FFFFFF"
+                    accessibilityLabel="Toggle online status"
+                  />
+                </View>
+                <Text style={styles.toggleHint}>
+                  {driverProfile.isOnline
+                    ? 'Waiting for ride requests...'
+                    : 'Turn on to receive ride requests.'}
+                </Text>
+              </View>
+              <ModeToggle />
             </View>
-            <Text style={styles.toggleHint}>
-              {driverProfile.isOnline
-                ? 'Waiting for ride requests...'
-                : 'Turn on to receive ride requests.'}
-            </Text>
           </View>
         )}
 
@@ -283,7 +333,7 @@ export function DriverHomeScreen(): React.JSX.Element {
       {locationError && (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{locationError}</Text>
-          <TouchableOpacity onPress={fetchLocation} style={styles.retryButton}>
+          <TouchableOpacity onPress={() => void fetchLocation()} style={styles.retryButton}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -308,6 +358,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.make}
                 onChangeText={t => setVehicle(v => ({ ...v, make: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -315,6 +367,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.model}
                 onChangeText={t => setVehicle(v => ({ ...v, model: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -322,6 +376,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.year}
                 onChangeText={t => setVehicle(v => ({ ...v, year: t }))}
                 keyboardType="number-pad"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -329,6 +385,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.color}
                 onChangeText={t => setVehicle(v => ({ ...v, color: t }))}
                 autoCapitalize="words"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               <TextInput
                 style={styles.input}
@@ -336,6 +394,8 @@ export function DriverHomeScreen(): React.JSX.Element {
                 value={vehicle.licensePlate}
                 onChangeText={t => setVehicle(v => ({ ...v, licensePlate: t }))}
                 autoCapitalize="characters"
+                returnKeyType="go"
+                onSubmitEditing={submitApplyFromKeyboard}
               />
               {applyError && <Text style={styles.applyError}>{applyError}</Text>}
             </ScrollView>
@@ -371,11 +431,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F5F5',
   },
-  historyLink: {
+  topLinks: {
     position: 'absolute',
     top: 12,
     right: 16,
     zIndex: 10,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  historyLink: {
     backgroundColor: 'rgba(255,255,255,0.95)',
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -442,10 +506,31 @@ const styles = StyleSheet.create({
     color: '#616161',
     lineHeight: 20,
   },
+  panelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  panelCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
+  },
+  onlineBlock: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  onlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
   toggleLabel: {
     fontSize: 18,
@@ -470,14 +555,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
-  },
-  buttonDisabled: {
-    backgroundColor: '#E0E0E0',
-  },
-  buttonTextDisabled: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#9E9E9E',
   },
   modalOverlay: {
     flex: 1,
